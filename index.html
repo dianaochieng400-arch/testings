@@ -1,0 +1,963 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>AI AppAdvice</title><link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><meta name="theme-color" content="#0e2230">
+<style>
+:root{--bg:#0e2230;--panel:#16344a;--ink:#e8f1f2;--mute:#8fb0bd;--rec:#ffb020;--ok:#5fd0a5;--bad:#ff6b6b}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top)}
+main{flex:1;min-height:0;position:relative}section{display:none;height:100%;overflow:auto}section.on{display:block}
+nav{display:flex;background:var(--panel);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;padding:14px 4px;background:none;border:0;color:var(--mute);font:inherit;border-top:3px solid transparent}
+nav button.on{color:var(--ink);border-top-color:var(--rec)}
+button,select,input,textarea{font:inherit}
+.btn{background:var(--rec);color:#201400;border:0;border-radius:8px;padding:10px 16px;font-weight:600}
+.btn.alt{background:var(--panel);color:var(--ink);border:1px solid var(--mute)}.pad{padding:16px}
+.feed{scroll-snap-type:y mandatory}.slide{height:100%;scroll-snap-align:start;position:relative;background:#000}
+.slide video,.slide iframe{width:100%;height:100%;border:0;object-fit:cover}
+.cap{position:absolute;left:12px;right:12px;bottom:12px;text-shadow:0 1px 4px #000;pointer-events:none}
+.ad:empty,.ad[hidden]{display:none}.ad{background:#fff;color:#000;text-align:center}
+#banner{position:sticky;bottom:0}.chips{display:flex;gap:6px;overflow-x:auto;padding:8px;position:absolute;top:0;left:0;right:0;z-index:2}
+.chips button{white-space:nowrap;background:#0008;color:var(--ink);border:1px solid var(--mute);border-radius:99px;padding:4px 12px}
+.chips button.on{background:var(--rec);color:#201400}
+#rec{position:relative;height:100%;background:#000}#rec video{width:100%;height:100%;object-fit:cover}
+#recbar{position:absolute;left:0;right:0;bottom:56px;display:flex;justify-content:center;flex-wrap:wrap;gap:12px}
+#timer{position:absolute;top:10px;left:12px;background:#000a;padding:2px 10px;border-radius:99px}
+#rbanner{position:absolute;left:0;right:0;bottom:0}
+dialog{background:var(--panel);color:var(--ink);border:1px solid var(--mute);border-radius:12px;max-width:min(92vw,420px)}
+dialog::backdrop{background:#000a}label{display:block;margin:10px 0 4px;color:var(--mute)}
+input,select,textarea{width:100%;padding:8px;border-radius:6px;border:1px solid var(--mute);background:var(--bg);color:var(--ink)}
+.item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--panel)}.item video{width:90px;height:90px;object-fit:cover;border-radius:6px}
+.tag{color:var(--ok)}@media(prefers-reduced-motion:no-preference){.btn{transition:transform .1s}.btn:active{transform:scale(.97)}}
+#watch:fullscreen{background:#000}#watch:fullscreen #feed{max-width:none!important}
+#fs{display:none}
+/* desktop only: mouse + large screen. Phones and tablets keep the original layout. */
+@media(hover:hover) and (pointer:fine) and (min-width:1024px){.slide video{object-fit:contain}#fs:not([hidden]){display:inline-block}}
+#hint{position:absolute;left:50%;bottom:212px;transform:translateX(-50%);z-index:3;background:#000a;padding:8px 16px;border-radius:99px;text-align:center;pointer-events:none}
+@media(prefers-reduced-motion:no-preference){#hint{animation:nudge 1.4s ease-in-out infinite}}@keyframes nudge{50%{transform:translate(-50%,8px)}}
+#watch{background:#000}
+#editor{width:min(96vw,520px);max-height:94vh;overflow:auto}#editor details{border-top:1px solid var(--bg);padding:6px 0}#editor summary{cursor:pointer;font-weight:600;padding:4px 0}#editor label{margin:8px 0 2px}#editor .row{display:flex;gap:8px;align-items:center}#editor .row>*{flex:1}
+.act{position:absolute;right:8px;bottom:200px;display:flex;flex-direction:column;gap:8px;z-index:2}.act button{background:#0008;color:var(--ink);border:1px solid var(--mute);border-radius:99px;padding:8px 12px}
+#guide{width:min(96vw,520px);max-height:90vh;overflow:auto}#guide details{border-top:1px solid var(--bg);padding:6px 0}#guide summary{cursor:pointer;font-weight:600;padding:4px 0}#guide li{margin:4px 0}#guide ul,#guide ol{padding-left:20px;margin:6px 0}
+textarea.grow{min-height:84px;resize:vertical;overflow:auto;line-height:1.4}
+#chat{padding:0;background:var(--bg);width:min(96vw,860px);height:min(92vh,900px);max-height:92vh;overflow:hidden;border-radius:16px}
+#chat[open]{display:flex;flex-direction:column}
+#chat .chathead{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:var(--panel)}
+#cm{flex:1;min-height:0;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+#chat .m{max-width:82%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+#chat .me{align-self:flex-end;background:var(--rec);color:#201400;border-bottom-right-radius:4px}
+#chat .them{align-self:flex-start;background:var(--panel);border-bottom-left-radius:4px}
+#chat .sys{align-self:center;color:var(--mute);text-align:center}
+#chat .chatform{display:flex;gap:8px;padding:10px;background:var(--panel);align-items:flex-end}
+#chat .chatform textarea{flex:1;min-height:48px;max-height:160px;margin:0}
+</style></head><body>
+<div id="testbadge" hidden style="position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:70;background:#ffb020;color:#201400;padding:2px 12px;border-radius:99px;font-size:12px;font-weight:700;pointer-events:none;white-space:nowrap">TEST MODE: all paid features unlocked</div>
+<main>
+<section id="watch" class="on"><div class="chips" id="chips"></div><div style="position:absolute;right:14px;bottom:16px;z-index:3;display:flex;gap:8px"><button class="btn alt" id="tut" style="border-radius:99px;padding:14px 18px;box-shadow:0 2px 10px #0008">Tutorial</button><button class="btn" id="fab" style="border-radius:99px;padding:14px 18px;box-shadow:0 2px 10px #0008">+ Post link</button></div><input type="file" id="upf" accept="video/*" hidden><button class="btn alt" id="fs" title="Full screen" style="position:absolute;right:12px;top:52px;z-index:3;padding:6px 12px">&#x26F6; Full screen</button><button class="btn" id="install" hidden style="position:absolute;left:14px;bottom:16px;z-index:3;border-radius:99px;padding:14px 18px;box-shadow:0 2px 10px #0008">Install app</button><input id="q" type="search" name="video-search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-label="Search videos" data-lpignore="true" data-1p-ignore="true" data-form-type="other" placeholder="Search videos or #hashtags" style="position:absolute;top:50px;left:12px;width:calc(100% - 170px);max-width:320px;z-index:3;background:#0009"><div class="ad" id="wbanner" style="position:absolute;left:8px;right:8px;bottom:88px;z-index:3;display:flex;justify-content:center;border-radius:8px"></div><div id="hint" hidden>Scroll down for the next video<br>&#x2193;</div><div class="feed" id="feed" style="height:100%;overflow:auto"></div></section>
+<section id="record"><div id="rec"><div id="camoff" style="display:none;position:absolute;inset:0;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:#0e2230;z-index:2;padding:16px;text-align:center"><h3 style="margin:0">The camera is off</h3><p class="tag" style="margin:0">Start the camera to record, or open something else.</p><button class="btn" id="camstart">Start camera</button><div id="camalt2" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;max-width:440px"></div></div><video id="pv" muted playsinline></video><div id="timer">00:00</div><div style="position:absolute;top:46px;left:12px;background:#000a;padding:6px 10px;border-radius:10px;font-size:14px;z-index:2">Start in <input id="rdelay" type="number" min="0" max="60" value="0" style="width:60px;display:inline-block;padding:2px"> s<br>Stop after <input id="rstop" type="number" min="0" value="0" style="width:60px;display:inline-block;padding:2px;margin-top:4px"> s (0 = manual)</div>
+<div id="recbar"><button class="btn" id="go">Record</button><button class="btn alt" id="pause" hidden>Pause</button><button class="btn alt" id="stop" hidden>Finish</button><button class="btn alt" id="rdel" hidden>Delete</button><button class="btn alt" id="snap">Photo</button><button class="btn alt" id="flip">Flip</button><button class="btn alt" id="camhelp">How to use</button><button class="btn alt" id="advrec">Advice</button><button class="btn alt" id="t2vbtn">Text to video</button><button class="btn alt" id="slbtn">Images to video</button></div>
+<div class="ad" id="rbanner"></div></div></section>
+<section id="link" class="pad"><h2>Play from a link</h2><div id="sites"></div><p class="tag" id="linkq"></p><p style="color:var(--mute)">Streams the link in place. Nothing is downloaded. Free and unlimited.</p>
+<input id="url" placeholder="Paste a video link"><label>Caption</label><textarea id="lcap" class="grow" rows="3" maxlength="300" placeholder="Write your caption. The box grows as you type."></textarea><label>Category</label><select id="lcat"></select>
+<label>Hashtags</label><input id="ltags" placeholder="#news, #travel"><div id="lsug"></div>
+<label><input type="checkbox" class="goai" style="width:auto"> Go AI: save my text and get paraphrased versions</label>
+<p><button class="btn alt" id="play">Preview</button> <button class="btn" id="pub">Publish to public feed</button> <button class="btn alt" id="advlink">Advice</button></p><div id="linkout"></div><h3>My posted links</h3><div id="saved"></div></section>
+<section id="lib" class="pad"><h2>More</h2>
+<div id="aiintro" style="background:var(--panel);border-radius:12px;padding:14px;margin-bottom:14px"><b>What you can do here</b>
+<ul style="margin:8px 0 10px;padding-left:20px"><li><b>Auto reels:</b> turn any video into a 30-second portrait reel with one tap (the Reel button).</li>
+<li><b>Change voice:</b> replace the soundtrack with a voice or music file.</li>
+<li><b>Change face</b> and <b>change background</b> in your video with AI.</li>
+<li><b>Edit like TikTok:</b> trim, speed, filters, text, stickers, logo, aspect ratio and sound.</li>
+<li><b>Voice studio:</b> add a song, change the voice and effects, then preview and download.</li>
+<li><b>Hashtag and words studio (Pro):</b> write four captions, get hashtags for each, then short words and sentences.</li>
+<li><b>Advertise (Pro):</b> promote your content in the feed. We show it automatically to matching viewers.</li>
+<li><b>Image editor:</b> filters, crop, text and stickers for your pictures.</li>
+<li><b>Avatar studio:</b> make a talking avatar (people and animals like a fox or rabbit) from your text.</li></ul>
+<p class="tag" style="margin:0 0 10px">Free: record, edit, import, make reels, export up to 1080p and download, with a small watermark. Plus: no watermark, 4K, all hashtags and avatars. Pro: the hashtag and words studio, advertising and 15 links a month. Go AI: face and background change, AI voice and paraphrasing.</p>
+<button class="btn" id="vsbtn">Voice studio</button> <button class="btn alt" id="guidebtn">How to use every feature</button></div>
+<div class="ad" id="mad"></div><h2>My videos</h2><label>Import a video from your device</label><input type="file" id="imp" accept="video/*"><p><button class="btn" id="avbtn">Avatar studio</button> <button class="btn" id="htbtn">Hashtag and words studio</button> <button class="btn" id="iebtn">Image editor</button> <button class="btn" id="adbtn">Advertise (Pro)</button> <button class="btn" id="gobtn">Go AI notes</button></p><div id="mine"></div><h3>More tools</h3><p class="tag">Everything you make can be saved and downloaded for free with a small watermark. Plus gets no watermark, 4K export and all hashtags and avatars. Go AI adds face and background change and paraphrasing.</p>
+
+<h3>Account</h3><label>Language</label><select id="lang" onchange="setLang(value)"><option value="en">English</option><option value="fr">Français</option><option value="es">Español</option><option value="pt">Português</option><option value="sw">Kiswahili</option><option value="ar">العربية</option></select><p id="acct">Not signed in.</p><button class="btn alt" id="signin">Sign in</button> <button class="btn alt" id="signout" hidden>Sign out</button> <button class="btn alt" id="notify">Daily notifications</button> <button class="btn alt" id="supbtn">Message support</button> <button class="btn" id="sub">Plans</button><p style="margin-top:20px"><a href="privacy.html" style="color:var(--mute)">Privacy</a> &middot; <a href="terms.html" style="color:var(--mute)">Terms</a> &middot; <a href="about.html" style="color:var(--mute)">About</a> &middot; <a href="contact.html" style="color:var(--mute)">Contact</a></p></section>
+</main>
+<div class="ad" id="banner"></div>
+<nav id="nav"><button class="on" data-t="watch">Trending</button><button data-t="record">AI Record</button><button data-t="link">Link</button><button data-t="lib">More</button></nav>
+
+<dialog id="consent"><h3>Ads and privacy</h3><p>Ads are personalised only if you agree. Declining still shows non-personalised ads.</p><button class="btn" id="yes">Agree</button> <button class="btn alt" id="no">Decline</button></dialog>
+<dialog id="save"><h3>Recording finished. What next?</h3><p class="tag">Browser storage can be cleared at any time. Download this video to keep it. To publish it, host the file on your favorite site, then paste its URL on the Link page.</p>
+<label>Caption</label><textarea id="cap" class="grow" rows="3"></textarea><label>Category</label><select id="cat"></select>
+<label>Hashtags (comma separated)</label><input id="tags" placeholder="#news, #travel"><div id="ssug"></div><label>Visibility</label><select id="vis"><option value="private">Private</option><option value="public">Public</option></select>
+<label><input type="checkbox" class="goai" style="width:auto"> Go AI: save my text and get paraphrased versions</label>
+<p><button class="btn" id="edrec">Edit video</button> <button class="btn alt" id="keep">Save in this browser</button> <button class="btn alt" id="discard">Delete video</button> <button class="btn alt" id="up" hidden>Upload to cloud</button> <button class="btn alt" id="dl">Download</button></p></dialog>
+<dialog id="paywall"><h3>Plans</h3><p class="tag" id="plan"></p>
+<label>Plan</label><select id="pplan"></select>
+<p><b>Card (Buy Me a Coffee)</b><br>Opens in a small window. Choose the matching membership and use the same email you signed in with.</p><p><button class="btn" id="bmc">Pay by card</button></p>
+<p><b>Crypto</b></p><select id="coin"></select><p>Send to:<br><code id="wal" style="word-break:break-all"></code></p>
+<div id="qr" style="background:#fff;padding:8px;display:inline-block;border-radius:8px"></div><p id="amt" class="tag"></p>
+<div id="txrow" hidden><label>Transaction ID (from your wallet or the block explorer)</label><input id="txid" placeholder="0x..."></div>
+<p><button class="btn alt" id="copyw">Copy address</button> <button class="btn alt" id="claim">Verify payment</button> <button class="btn alt" id="msgus">Message us</button></p>
+<p><button class="btn" id="chk">Check my plan</button> <button class="btn alt" onclick="paywall.close()">Close</button></p></dialog>
+<dialog id="voice"><h3>Change voice</h3><p class="tag">Saving the new version needs a paid plan.</p><label>Voice file from your device</label><input type="file" id="vfile" accept="audio/*">
+<label>Method</label><select id="vmode"><option value="mix">Replace the soundtrack with this file (on this device)</option><option value="ai">Match the video voice to this sample (AI server)</option></select>
+<label>Original sound: <span id="vo">0</span>%</label><input type="range" id="vorig" min="0" max="100" value="0" oninput="vo.textContent=value">
+<label>New voice: <span id="vn">100</span>%</label><input type="range" id="vnew" min="0" max="100" value="100" oninput="vn.textContent=value">
+<p id="vstat" class="tag"></p><p><button class="btn" id="vgo">Create new version</button> <button class="btn alt" onclick="voice.close()">Close</button></p></dialog>
+<dialog id="edit"><h3>Edit video</h3>
+<label>Start (seconds)</label><input type="number" id="e0" min="0" value="0"><label>End (seconds, 0 = whole video)</label><input type="number" id="e1" min="0" value="0">
+<label>Text on video</label><input id="etext" maxlength="80"><label>Logo</label><input type="file" id="elogo" accept="image/*">
+<select id="epos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select>
+<p><button class="btn alt" onclick="elogo.value=''">Remove logo</button></p>
+<label>Fit to portrait screen</label><select id="efit"><option value="cover">Fill (crop edges)</option><option value="contain">Fit (black bars)</option></select>
+<p id="estat" class="tag"></p><p><button class="btn" id="ego">Create edited version</button> <button class="btn alt" onclick="edit.close()">Close</button></p></dialog>
+<dialog id="signdlg"><h3>Sign in or create an account</h3>
+<label>Email</label><input id="semail" type="email" autocomplete="email"><label>Password (at least 6 characters)</label><input id="spass" type="text" autocomplete="off">
+<p id="sstat" class="tag"></p><p><button class="btn" id="slogin">Sign in</button> <button class="btn alt" id="sreg">Create account</button></p>
+<p><button class="btn alt" id="sreset">Forgot password</button> <button class="btn alt" onclick="signdlg.close()">Close</button></p></dialog>
+<dialog id="facedlg"><h3 id="ftitle">Change face</h3><p class="tag">Face and background change is part of the Go AI plan.</p><label>Image from your device</label><input type="file" id="ffile" accept="image/*"><p id="fstat" class="tag"></p><p><button class="btn" id="fgo">Create new version</button> <button class="btn alt" onclick="facedlg.close()">Close</button></p></dialog>
+<dialog id="advdlg"><h3>How to make a great video</h3><label>What will you record?</label><select id="acat"></select><div id="abox"></div><p><button class="btn" onclick="advdlg.close()">Got it</button></p></dialog>
+<dialog id="avdlg"><h3>Avatar studio</h3><p class="tag">Free: 5 characters, and videos carry a small watermark. Plus members get all characters and no watermark. Without an AI server the saved video has the animation but no sound, because browsers cannot record spoken voices.</p>
+<canvas id="avc" width="360" height="360" style="width:100%;max-width:300px;border-radius:12px"></canvas><label>Face</label><div id="avfaces"></div><label>Where does the sound come from?</label><select id="avsrc"><option value="mic">My microphone (the video has sound)</option><option value="file">An audio file (the video has sound)</option><option value="text">Typed text, computer voice</option></select>
+<div id="avfilebox" hidden><label>Audio file from your device</label><input type="file" id="avfile" accept="audio/*"></div>
+<div id="avtextbox" hidden><label>Voice (all voices on your device, including online ones)</label><select id="avvoice"></select><label>Voice pitch</label><input id="avpit" type="range" min="0.5" max="2" step="0.1" value="1"><label>Voice speed</label><input id="avrate" type="range" min="0.6" max="1.6" step="0.1" value="1">
+<label>What should it say?</label><textarea id="avtext" rows="3"></textarea><p class="tag">Computer voices can be heard in the preview. To record them, the browser asks you to share this tab with its audio. If that is not possible, use the microphone or an audio file.</p></div>
+<p class="tag">With the microphone, speak and the character's mouth follows your voice. Tap Stop avatar when you are done.</p><p id="avstat" class="tag"></p>
+<p><button class="btn alt" id="avprev">Preview</button> <button class="btn" id="avmake">Create video</button> <button class="btn alt" id="avstop" hidden>Stop avatar</button> <button class="btn alt" onclick="avdlg.close()">Close</button></p></dialog>
+<dialog id="dlnote"><h3>Your video is downloading</h3><p>To share it publicly, host the file on your favorite site (YouTube, Vimeo, TikTok, Dailymotion or another that gives a web link). Then come back, open the Link page and paste the video's URL to publish it here.</p><p><button class="btn" id="golink">Open Link page</button> <button class="btn alt" onclick="dlnote.close()">OK</button></p></dialog>
+<dialog id="editor"><h3>Video editor</h3>
+<video id="xv" playsinline controls style="width:100%;max-height:38vh;background:#000;border-radius:8px"></video>
+<details><summary>Templates (one tap)</summary><select id="xtpl"><option value="">Choose a template</option><option value="vivid">Vivid reel</option><option value="cine">Cinematic</option><option value="retro">Retro</option><option value="mono">Black and white</option><option value="warm">Warm glow</option><option value="cool">Cool tone</option><optgroup label="Trending styles"><option value="neon">Neon night</option><option value="y2k">Y2K glow</option><option value="film">Film look</option><option value="pastel">Soft pastel</option><option value="noir">Noir</option><option value="sunset">Golden sunset</option><option value="hype">Hype cut</option></optgroup></select></details>
+<details open><summary>Trim and speed</summary>
+<label>Start (seconds)</label><div class="row"><input id="xa" type="number" min="0" value="0"><button class="btn alt" id="xsa">Use playhead</button></div>
+<label>End (seconds, 0 = whole video)</label><div class="row"><input id="xb" type="number" min="0" value="0"><button class="btn alt" id="xsb">Use playhead</button></div>
+<label>Speed</label><select id="xspd"><option value="0.5">0.5x</option><option value="0.75">0.75x</option><option value="1" selected>1x</option><option value="1.25">1.25x</option><option value="1.5">1.5x</option><option value="2">2x</option></select></details>
+<details><summary>Filters and colour</summary>
+<label>Filter</label><select id="xpre"><option value="">None</option><option value="saturate(1.4) contrast(1.1)">Vivid</option><option value="sepia(.25) saturate(1.2)">Warm</option><option value="hue-rotate(15deg) saturate(1.1)">Cool</option><option value="grayscale(1)">Black and white</option><option value="sepia(.5) contrast(.9) brightness(1.1)">Vintage</option></select>
+<label>Brightness</label><input id="xbri" type="range" min="50" max="150" value="100"><label>Contrast</label><input id="xcon" type="range" min="50" max="150" value="100"><label>Saturation</label><input id="xsat" type="range" min="0" max="200" value="100"></details>
+<details><summary>Frame: rotate, flip, aspect ratio</summary>
+<p><button class="btn alt" id="xrot">Rotate 90&deg;</button> <button class="btn alt" id="xflip">Flip</button></p>
+<label>Aspect ratio</label><select id="xar"><option>9:16</option><option>1:1</option><option>4:5</option><option>16:9</option></select>
+<label>Fit</label><select id="xfit"><option value="contain">Fit (black bars)</option><option value="cover">Fill (crop edges)</option></select>
+<label>Quality</label><select id="xq"><option value="720">720p</option><option value="1080" selected>1080p HD</option><option value="2160">4K (Plus)</option></select><p class="tag">Free exports carry a small AI AppAdvice watermark. Plus members get no watermark and 4K.</p></details>
+<details><summary>Text and stickers</summary>
+<label>Text</label><input id="xtxt" maxlength="80"><div class="row"><input id="xtcol" type="color" value="#ffffff"><select id="xtpos"><option value="b">Bottom</option><option value="m">Middle</option><option value="t">Top</option></select></div>
+<label>Text size</label><input id="xtsz" type="range" min="24" max="96" value="48">
+<label>Sticker (any emoji)</label><div class="row"><input id="xemo" maxlength="4"><select id="xepos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div></details>
+<details><summary>Hide text (blur box)</summary><p class="tag">Covers a box on every frame with a blur. It shows in the exported video.</p><label><input type="checkbox" id="xhide" style="width:auto"> Hide something with a blur box</label><label>Box left %</label><input id="xhx" type="range" min="0" max="100" value="30"><label>Box top %</label><input id="xhy" type="range" min="0" max="100" value="40"><label>Box width %</label><input id="xhw" type="range" min="1" max="100" value="40"><label>Box height %</label><input id="xhh" type="range" min="1" max="100" value="15"></details>
+<details><summary>Logo</summary><input type="file" id="xlogo" accept="image/*"><select id="xlpos"><option value="tr">Top right</option><option value="tl">Top left</option><option value="br">Bottom right</option><option value="bl">Bottom left</option></select><p><button class="btn alt" onclick="xlogo.value=''">Remove logo</button></p></details>
+<details><summary>Sound and voice</summary>
+<label>Original sound</label><input id="xvo" type="range" min="0" max="100" value="100">
+<label>Voice or music file from your device</label><input type="file" id="xaud" accept="audio/*"><label>New sound volume</label><input id="xvn" type="range" min="0" max="100" value="100"></details>
+<details><summary>Face and background (AI server)</summary><p class="tag">Face and background change is part of the Go AI plan.</p><input type="file" id="ximg" accept="image/*"><p><button class="btn alt" id="xface">Change face</button> <button class="btn alt" id="xbg">Change background</button></p></details>
+<p id="xst" class="tag"></p>
+<p><button class="btn" id="xexp">Export</button> <button class="btn alt" id="xdl" hidden>Download</button> <button class="btn alt" onclick="editor.close();$('xv').pause()">Close</button></p></dialog>
+<dialog id="chat"><div class="chathead"><b>Contact us</b><button class="btn alt" onclick="chat.close()">Close</button></div><div id="cm"></div><div class="chatform"><textarea id="ct" class="grow" rows="1" maxlength="1000" placeholder="Type your message. For a payment, include the transaction ID."></textarea><button class="btn" id="cs">Send</button></div></dialog>
+<dialog id="guide"><h3>How to use AI AppAdvice</h3>
+<details open><summary>Trending: watch videos</summary><ul><li>Scroll down for the next video. Tap a video for its controls.</li><li>Pick a category at the top, or type in the search box to find videos and hashtags.</li><li>Tap Report on any video that breaks the rules.</li><li>On a computer, use Full screen or double-click a video.</li><li>The Tutorial button plays our latest tutorial. Install app adds AI AppAdvice to your home screen.</li></ul></details>
+<details><summary>Link: post a video link</summary><ol><li>Open the Link tab and paste a link from YouTube, Shorts, TikTok (the full web address, not the Share-button link), Vimeo or Dailymotion. Facebook works for public videos with the full link (not fb.watch or Share links).</li><li>Tap Preview. Tap Stop to end it any time.</li><li>Add a caption, choose a category and tap the hashtag suggestions. The Advice button gives tips for your category.</li><li>Sign in, then tap Publish to public feed. Posting links is free and unlimited. Links from other sites are ignored.</li></ol><p>Your own posted links are listed at the bottom of the Link tab.</p></details>
+<details><summary>AI Record: make a video</summary><ol><li>Open AI Record and allow the camera and microphone.</li><li>Optional: set Start in (a countdown in seconds) and Stop after (seconds, 0 means you stop it yourself). Flip changes the camera. Advice gives tips for your video type.</li><li>Tap Record, then Finish.</li><li>Choose Edit video to open it in the editor.</li></ol><p><b>Text to video</b> (Plus): type your text, add an image if you like, choose how the text and image move, add a sound file, then tap Create video. It opens in the editor.</p></details>
+<details><summary>More: edit your videos and use the studios</summary><ul><li><b>Import</b> a video from your device (free; videos over 5 minutes need a paid plan).</li><li>Each video has buttons: <b>Edit</b>, <b>Reel</b> (a 30-second portrait reel), <b>Voice</b>, <b>Face</b>, <b>Background</b> and <b>Download</b>.</li><li>The editor has trim, speed, filters and colour, rotate and flip, aspect ratio (9:16, 1:1, 4:5, 16:9), text, emoji stickers, a logo, original sound volume, and a voice or music file.</li><li>Tap Export. It records in real time, so keep the tab open. The result is saved in My videos.</li><li><b>Voice studio</b>: add a song or recording, pick a voice effect or set pitch, echo and reverb, trim it, tap Apply and preview, then download. Free downloads are limited to 30 seconds.</li><li><b>Hashtag and words studio (Pro)</b>: write up to four captions. Each one gets its own tags, then tap Make short words and sentences to get short phrases and a few sentences built from all of them. Tap any word or line to copy it. Tags are copied without the # symbol.</li><li><b>Advertise (Pro)</b>: write a headline, description and link, add keywords and a category, and your ad runs in the feed while your Pro plan lasts. We spread it automatically. Statistics are not shown.</li><li><b>Photo, Images to video, Text to video</b> (AI Record screen): take a photo with the camera, turn several pictures into a video with transitions, or animate text. You can also pause a recording and delete one you do not want.</li><li><b>Hide text</b>: in the editors, tick the blur box option to cover text or an object.</li><li><b>Image editor</b>: open a picture, apply a filter, crop, add text or an emoji sticker, then download. Free downloads carry a small watermark.</li><li><b>Avatar studio</b>: pick a face and voice, type what it says and preview it.</li><li>Face and background changes use our AI server.</li></ul></details>
+<details><summary>Share your video: host it, then post the link</summary><ol><li>Download your finished video (free, with a small watermark).</li><li>Upload it to your favorite site, such as YouTube, Vimeo, TikTok or Dailymotion.</li><li>Copy that video's link and publish it from the Link tab.</li></ol></details>
+<details><summary>Free, Plus, Pro and Go AI</summary><ul><li><b>Free:</b> record, edit, templates, import, reels, export up to 1080p and download (small watermark), 3 links a month (posting links is part of the plans), 3 hashtag suggestions, the image editor, the voice studio (downloads up to 30 seconds), 5 avatar characters.</li><li><b>Plus (monthly):</b> no watermark, 4K export, all hashtag suggestions, all avatar characters, Text to video, full-length voice downloads, 10 links a month, no ads.</li><li><b>Pro (every 3 months):</b> everything in Plus, the hashtag and words studio, 15 links a month, and advertising your content in the feed (we spread your ad automatically and show no statistics).</li><li><b>Go AI (yearly):</b> face change, background change, AI voice change, and Go AI notes: everything you write with Go AI switched on is saved and paraphrased for you.</li><li>Open More and tap Plans, then choose a plan. Pay by card (Buy Me a Coffee, same email as your account) or by crypto: choose a coin (USDT, USDC, Bitcoin, Ethereum or BNB), scan the QR code or copy the address, and send the exact amount shown. Crypto amounts follow the live price. Tap Check my plan after paying, or Message us for help. Our team can also switch a plan on for you.</li></ul></details>
+<details><summary>Your account and settings</summary><ul><li>Sign in with your email and password, or tap Create account. Forgot password sends a reset email.</li><li>If you open your account on another device or browser, the older one is signed out.</li><li>In More you can change the language, turn on daily notifications, and tap Message support to chat with us.</li></ul></details>
+<p><button class="btn" onclick="guide.close()">Close</button></p></dialog>
+<dialog id="vstudio"><h3>Voice studio</h3>
+<label>Song or voice recording from your device</label><input type="file" id="vsf" accept="audio/*">
+<label>Effect</label><select id="vspre"><option value="orig">Original</option><option value="deep">Deep voice</option><option value="chip">Chipmunk</option><option value="robot">Robot</option><option value="phone">Telephone</option><option value="echo">Echo</option><option value="cath">Cathedral</option><option value="alien">Alien</option><option value="bass">Bass boost</option><option value="giant">Giant</option><option value="child">Child</option><option value="helium">Helium</option><option value="radio">Radio</option><option value="water">Underwater</option><option value="ghost">Ghost</option><option value="stadium">Stadium</option></select>
+<label>Pitch (steps): <span id="vsp">0</span></label><input id="vspitch" type="range" min="-12" max="12" value="0" oninput="vsp.textContent=value">
+<label>Echo</label><input id="vsecho" type="range" min="0" max="100" value="0"><label>Reverb</label><input id="vsrev" type="range" min="0" max="100" value="0"><label>Volume</label><input id="vsvol" type="range" min="0" max="150" value="100"><label>Bass</label><input id="vsbass" type="range" min="-12" max="12" value="0"><label>Treble</label><input id="vstreb" type="range" min="-12" max="12" value="0"><label><input type="checkbox" id="vsmuf" style="width:auto"> Underwater (muffled)</label>
+<label><input type="checkbox" id="vsrobot" style="width:auto"> Robot</label><label><input type="checkbox" id="vsphone" style="width:auto"> Telephone</label>
+<div style="display:flex;gap:8px"><div style="flex:1"><label>Start (seconds)</label><input id="vs0" type="number" min="0" value="0"></div><div style="flex:1"><label>End (0 = all)</label><input id="vs1" type="number" min="0" value="0"></div></div>
+<p><button class="btn" id="vsgo">Apply and preview</button></p><audio id="vsa" controls style="width:100%"></audio>
+<details><summary>AI voice change (needs the AI server)</summary><label>Voice sample to copy</label><input type="file" id="vsv" accept="audio/*"><p><button class="btn alt" id="vsai">Change voice with AI</button></p></details>
+<p id="vsst" class="tag"></p><p class="tag">Preview is free. Free downloads are limited to 30 seconds. Plus members can download full songs.</p>
+<p><button class="btn" id="vsdl" hidden>Download</button> <button class="btn alt" onclick="vstudio.close();$('vsa').pause()">Close</button></p></dialog>
+<dialog id="htdlg"><h3>Hashtag and words studio</h3><p class="tag">Write up to four captions. Each gets its own hashtags. Then we turn all the hashtags into short words and a few sentences. Tap any word or line to copy it. Hashtags are copied without the # symbol.</p><p class="tag" id="httrial"></p>
+<div id="htcaps"></div><label><input type="checkbox" class="goai" style="width:auto"> Go AI: save my text and get paraphrased versions</label>
+<p><button class="btn" id="htgen">Make short words and sentences (Pro)</button> <button class="btn alt" id="htall">Copy all tags</button></p><div id="htout"></div><p><button class="btn alt" onclick="htdlg.close()">Close</button></p></dialog>
+<dialog id="imgdlg"><h3>Image editor</h3><input type="file" id="ief" accept="image/*">
+<canvas id="iec" width="540" height="540" style="width:100%;max-height:45vh;background:#000;border-radius:8px;margin-top:8px"></canvas>
+<label>Filter</label><select id="iepre"><option value="">None</option><option value="saturate(1.4) contrast(1.1)">Vivid</option><option value="sepia(.25) saturate(1.2)">Warm</option><option value="hue-rotate(15deg) saturate(1.1)">Cool</option><option value="grayscale(1)">Black and white</option><option value="sepia(.5) contrast(.9) brightness(1.1)">Vintage</option></select>
+<label>Brightness</label><input id="iebri" type="range" min="50" max="150" value="100"><label>Contrast</label><input id="iecon" type="range" min="50" max="150" value="100"><label>Saturation</label><input id="iesat" type="range" min="0" max="200" value="100">
+<label>Crop shape</label><select id="iear"><option value="orig">Original</option><option>1:1</option><option>4:5</option><option>9:16</option><option>16:9</option></select>
+<p><button class="btn alt" id="ierot">Rotate 90&deg;</button> <button class="btn alt" id="ieflip">Flip</button></p>
+<label>Text</label><input id="ietxt" maxlength="80"><div style="display:flex;gap:8px"><input id="ietc" type="color" value="#ffffff"><select id="ietp"><option value="b">Bottom</option><option value="m">Middle</option><option value="t">Top</option></select></div>
+<label>Text size</label><input id="iets" type="range" min="24" max="160" value="72">
+<label><input type="checkbox" id="iehide" style="width:auto"> Hide text or an object (blur box)</label><label>Box left %</label><input id="iehx" type="range" min="0" max="100" value="30"><label>Box top %</label><input id="iehy" type="range" min="0" max="100" value="40"><label>Box width %</label><input id="iehw" type="range" min="1" max="100" value="40"><label>Box height %</label><input id="iehh" type="range" min="1" max="100" value="15">
+<label>Sticker (any emoji)</label><div style="display:flex;gap:8px"><input id="ieemo" maxlength="4"><select id="ieepos"><option value="tl">Top left</option><option value="tr">Top right</option><option value="bl">Bottom left</option><option value="br">Bottom right</option></select></div>
+<p class="tag">Free downloads carry a small watermark. Plus members get clean images.</p><p id="iest" class="tag"></p>
+<p><button class="btn" id="iedl">Download</button> <button class="btn alt" onclick="imgdlg.close()">Close</button></p></dialog>
+<dialog id="addlg"><h3>Advertise your content (Pro)</h3><p class="tag">Your ad appears in the feed while your Pro plan is active. We show it automatically to matching viewers. Impressions and other statistics are not shown.</p><div id="adinfo"></div>
+<label>Headline</label><input id="adh" maxlength="80"><label>Description</label><textarea id="adb" class="grow" rows="3" maxlength="200"></textarea>
+<label>Where should it link? (https://...)</label><input id="adu" placeholder="https://..."><label>Image link (optional, https)</label><input id="adi" placeholder="https://...">
+<label>Or a video link (YouTube, TikTok, Vimeo, Dailymotion)</label><input id="adv"><label>Category</label><select id="adc"></select>
+<label>Keywords (comma separated)</label><input id="adk" placeholder="shoes, running, sale"><label>Button text</label><input id="adt" maxlength="20" placeholder="Learn more">
+<label><input type="checkbox" class="goai" style="width:auto"> Go AI: save my text and get paraphrased versions</label><p id="adst" class="tag"></p><p><button class="btn" id="adsave">Publish ad</button> <button class="btn alt" onclick="addlg.close()">Close</button></p><h4>My ads</h4><div id="myads"></div></dialog>
+<dialog id="godlg"><h3>Go AI notes</h3><p class="tag">Everything you wrote with Go AI switched on is saved here, and we paraphrase it for you: same meaning and key words, new wording. Hashtags stay as you typed them.</p><p id="gost" class="tag"></p><div id="golist"></div><p><button class="btn alt" onclick="godlg.close()">Close</button></p></dialog>
+<dialog id="sldlg"><h3>Images to video</h3><p class="tag">Pick several pictures. They play one after another with a transition, and you can add text and music. The result opens in the editor.</p>
+<canvas id="slc" width="720" height="1280" style="width:100%;max-width:190px;border-radius:10px;background:#000"></canvas>
+<label>Pictures (choose several)</label><input type="file" id="slf" accept="image/*" multiple>
+<label>Seconds per picture</label><input id="sls" type="number" min="1" max="15" value="3">
+<label>Transition</label><select id="slt"><option value="fade">Fade</option><option value="slide">Slide</option><option value="zoom">Zoom</option><option value="cut">None</option></select>
+<label>Shape</label><select id="sla"><option value="9:16">Portrait 9:16</option><option value="1:1">Square 1:1</option><option value="16:9">Landscape 16:9</option></select>
+<label>Text on every picture (optional)</label><input id="slx" maxlength="80">
+<label>Music (optional audio file)</label><input type="file" id="sla2" accept="audio/*"><label>Music volume</label><input id="slv" type="range" min="0" max="100" value="80">
+<p id="slst" class="tag"></p><p><button class="btn alt" id="slprev">Preview</button> <button class="btn" id="slmake">Create video</button> <button class="btn alt" onclick="sldlg.close()">Close</button></p></dialog>
+<dialog id="camdlg"><h3>Before you record</h3>
+<ol style="padding-left:20px;margin:8px 0"><li>Allow the camera and the microphone when your browser asks.</li>
+<li><b>When to start:</b> type how many seconds to wait after you tap Record. Type 0 to start at once.</li>
+<li><b>When to stop:</b> type after how many seconds recording ends by itself. Type 0 to stop it yourself.</li>
+<li>Tap <b>Record</b>. Use <b>Pause</b> and <b>Resume</b> any time, <b>Finish</b> to end, or <b>Delete</b> to throw the video away.</li>
+<li><b>Photo</b> takes a picture with the camera. <b>Flip</b> switches between the front and back camera.</li>
+<li>When you finish, choose Edit, Save or Download.</li></ol>
+<label>Start in (seconds)</label><input id="cdl" type="number" min="0" max="60" value="0">
+<label>Stop after (seconds, 0 = I stop it)</label><input id="cst" type="number" min="0" value="0">
+<label><input type="checkbox" id="cnomore" style="width:auto"> Do not show this again</label>
+<p class="tag" style="margin-top:14px">Not using the camera? Open something else:</p><div id="camalt" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+<p><button class="btn" id="camgo">Start camera</button> <button class="btn alt" id="camno">Close</button></p></dialog>
+<dialog id="promo"><h3>Get more views</h3><p>Plan members get more views and marketing for their videos. Ask us about a plan to boost your reach, or continue to post your link for free.</p><p><button class="btn" id="psub">See plans</button> <button class="btn alt" id="pgo">Continue posting</button></p></dialog>
+<dialog id="tutdlg"><h3>Tutorial</h3><div id="tutbox"></div><p><button class="btn" id="tutclose">Close</button></p></dialog>
+<dialog id="t2v"><h3>Text and image to video</h3><p class="tag">Plus feature.</p>
+<canvas id="tc" width="720" height="1280" style="width:100%;max-width:190px;border-radius:10px;background:#000"></canvas>
+<label>Text</label><textarea id="ttxt" rows="3"></textarea><p class="tag" id="twc">0 words</p>
+<label>Image (optional)</label><input type="file" id="timg" accept="image/*">
+<label>Text animation</label><select id="tstyle"><option value="type">Typewriter</option><option value="words">Word by word</option><option value="slide">Slide up</option><option value="fade">Fade in</option></select>
+<label>Image motion</label><select id="tmot"><option value="in">Zoom in</option><option value="out">Zoom out</option><option value="pan">Pan</option></select>
+<label>Background and text colour</label><div style="display:flex;gap:8px"><input id="tbg" type="color" value="#16344a"><input id="tcol" type="color" value="#ffffff"></div>
+<label>Sound (optional audio file from your device)</label><input type="file" id="taud" accept="audio/*"><label>Sound volume</label><input id="tvol" type="range" min="0" max="100" value="80">
+<p id="tst" class="tag"></p><p><button class="btn alt" id="tprev">Preview</button> <button class="btn" id="tmake">Create video</button> <button class="btn alt" onclick="t2v.close()">Close</button></p></dialog>
+<dialog id="msg"><p id="msgt"></p><button class="btn alt" id="msgsub" hidden>See plans</button> <button class="btn" onclick="msg.close()">OK</button></dialog>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ===== CONFIG: fill these in ===== */
+var PLANS=[{tier:'plus',months:1,price:4.99},{tier:'pro',months:3,price:500},{tier:'ai',months:12,price:49.99}],PRC={freeTags:3},pro=false,ai=false,aiUntilMs=0,GOAI=localStorage.goai==='1',payPref=null,proUntilMs=0,SPON=[],sponShown={},TEST=true,realPrem=false,realUntil=0,realAi=0;
+const CONFIG={
+ bmcUrl:"https://buymeacoffee.com/appadvice/membership",
+ firebase:{apiKey:"AIzaSyBRrN69R2FMBCuWRqZUtoNLNQMAy7r8QNw",authDomain:"ai-appadvice-321b6.firebaseapp.com",projectId:"ai-appadvice-321b6",appId:"1:44475881949:web:9da04e507e398dc5993e34",storageBucket:"ai-appadvice-321b6.firebasestorage.app"},
+ cloudIndexUrl:"",            // JSON list of public videos on your cloud storage: [{url,caption,category,hashtags}]
+ aiApi:"",                    // your backend for face/voice/background/auto-edit (see README)
+ adEveryN:5, freeDownloads:3, freeUploadMin:5,
+ adsense:{client:"",slot:""},
+ ezoic:{ids:[]},              // Ezoic placeholder IDs from your Ezoic dashboard, e.g. [101,102,103]
+ networks:[],                 // Media.net, HilltopAds, Trip.com: add {name:"media.net",html:"<script>...their tag...<\/script>"}
+ vapidKey:"",                 // public VAPID key for daily notifications
+};
+const CATS=["News","Politics","Business","Finance","Technology","Sports","Entertainment","Lifestyle","Health","Science","Education","Environment","Travel","Automotive","Culture and Arts","Society","Crime and Justice","Defence and Security","Religion","Food and Agriculture","Real Estate","Fashion and Beauty","Gaming and Esports","Social Media and Digital Culture","Transport and Infrastructure","Energy","History and Heritage","Humanitarian Affairs","Consumer Affairs","Industry and Manufacturing"];
+const $=id=>document.getElementById(id);let premium=false,user=null,db=null,cat="All",consent=localStorage.consent;
+const say=t=>{msgt.textContent=t;$('msgsub').hidden=true;msg.showModal()};
+$('cat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+/* ---- navigation ---- */
+$('nav').onclick=e=>{const t=e.target.dataset.t;if(!t)return;document.querySelectorAll('section,nav button').forEach(x=>x.classList.remove('on'));$(t).classList.add('on');e.target.classList.add('on');
+ curTab=t;refreshBanner();if(t==='record')camIntro();else closeCam();if(t==='lib'){renderMine();if(!$('mad').innerHTML)fillAd($('mad'),'adsense')}if(t==='link'){renderLinks();renderSites()}
+ if(t!=='watch'){document.querySelectorAll('#feed video').forEach(v=>{v.pause();v.muted=true});document.querySelectorAll('#feed iframe').forEach(f=>{f.src='about:blank'})}
+ else if(window.feedIO)document.querySelectorAll('#feed .slide').forEach(x=>{feedIO.unobserve(x);feedIO.observe(x)})};
+/* ---- consent + ads: slots stay empty (and hidden) unless an ad really fills ---- */
+if(!consent)consentOpen();function consentOpen(){$('consent').showModal()}
+$('yes').onclick=()=>{localStorage.consent='yes';consent='yes';consent_.close?0:0;$('consent').close();refreshBanner()};
+$('no').onclick=()=>{localStorage.consent='no';consent='no';$('consent').close();refreshBanner()};
+let ezI=0,ezLoaded=false;
+function ezSlot(el){const id=CONFIG.ezoic.ids[ezI++];
+ if(!ezLoaded){ezLoaded=true;window.ezstandalone=window.ezstandalone||{};ezstandalone.cmd=ezstandalone.cmd||[];const s=document.createElement('script');s.async=true;s.src='https://www.ezojs.com/ezoic/sa.min.js';document.head.appendChild(s)}
+ el.innerHTML='<div id="ezoic-pub-ad-placeholder-'+id+'"></div>';ezstandalone.cmd.push(()=>{try{ezstandalone.showAds(id)}catch(e){}});verifyFill(el,'ezoic')}
+// an ad space that did not fill is removed, so the feed moves straight to the next video
+function verifyFill(el,kind){setTimeout(()=>{let ok=true;
+ if(kind==='adsense'){const i=el.querySelector('ins');ok=!!i&&i.dataset.adStatus==='filled'}else ok=el.offsetHeight>40;
+ if(!ok){if(el.classList.contains('slide'))el.remove();else el.innerHTML=''}},5000)}
+let adN=0,curTab='watch';
+function refreshBanner(){const b=$('banner'),w=$('wbanner');b.style.display=curTab==='watch'?'none':'';if(curTab!=='watch'&&!b.innerHTML)fillAd(b,'adsense');if(curTab==='watch'&&!w.innerHTML)fillAd(w,'adsense','horizontal')}
+function fillAd(el,only,fmt){ if(realPrem)return;
+ const nets=only==='adsense'?(CONFIG.adsense.client?['adsense']:[]):[CONFIG.adsense.client?'adsense':null,CONFIG.ezoic.ids.length>ezI?'ezoic':null,SPON.length?'sponsor':null,...CONFIG.networks.map((_,i)=>i)].filter(x=>x!==null);if(!nets.length)return;const n=nets[adN++%nets.length];
+ if(n==='ezoic'){ezSlot(el);return}
+ if(n==='sponsor'){sponsorSlot(el);return}
+ if(n!=='adsense'){const f=document.createElement('iframe');f.style.cssText='border:0;width:100%;height:100px';f.sandbox='allow-scripts allow-popups allow-same-origin';f.srcdoc=CONFIG.networks[n].html;el.innerHTML='';el.appendChild(f);return}
+ if(!document.querySelector('script[src*="adsbygoogle.js"]')){const s=document.createElement('script');s.async=true;s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+CONFIG.adsense.client;document.head.appendChild(s)}
+ el.innerHTML=`<ins class="adsbygoogle" style="display:block" data-ad-client="${CONFIG.adsense.client}" data-ad-slot="${CONFIG.adsense.slot}" data-ad-format="${fmt||'auto'}" data-full-width-responsive="${fmt?'false':'true'}" ${consent==='yes'?'':'data-npa="1"'}></ins>`;
+ try{(adsbygoogle=window.adsbygoogle||[]).push({})}catch(e){}
+ // hide if the network reports no fill
+ new MutationObserver(()=>{const i=el.querySelector('ins');if(i&&i.dataset.adStatus==='unfilled')el.innerHTML=''}).observe(el,{subtree:true,attributes:true});verifyFill(el,'adsense')}
+var consent_={};
+/* ---- feed: cloud storage first, Firebase second ---- */
+async function loadFeed(){let v=[];
+ try{if(CONFIG.cloudIndexUrl)v=await (await fetch(CONFIG.cloudIndexUrl)).json()}catch(e){}
+ if(db){try{const s=await db.collection('videos').where('public','==',true).limit(100).get();v=v.concat(s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0)))}catch(e){}}
+ const seen=new Set();v=v.filter(x=>{const k=x.url||x.embed;if(!k||seen.has(k))return false;seen.add(k);return true});lastFeed=v;
+ // balance categories evenly, then shuffle inside each round
+ const by={};v.forEach(x=>(by[x.category||'News']=by[x.category||'News']||[]).push(x));
+ const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+ let out=[],last=null;while(Object.values(by).some(a=>a.length)){const ks=shuffle(Object.keys(by).filter(k=>by[k].length));if(ks.length>1&&ks[0]===last)ks.push(ks.shift());ks.forEach(k=>out.push(by[k].splice(Math.random()*by[k].length|0,1)[0]));last=ks[ks.length-1]}
+ const hv=(location.hash.match(/#v=(\w+)/)||[])[1];if(hv){const i=out.findIndex(x=>x.id===hv);if(i>0)out.unshift(out.splice(i,1)[0])}
+ const q=($('q').value||'').toLowerCase().trim();
+ return out.filter(x=>(cat==='All'||x.category===cat)&&(!q||((x.caption||'')+' '+(x.hashtags||[]).join(' ')).toLowerCase().includes(q)))}
+var lastFeed=[],hist={};
+async function loadHist(){hist={};if(!user||!db)return;watchSupport(user);try{(await db.collection('users').doc(user.uid).collection('history').get()).forEach(d=>hist[d.id]=d.data())}catch(e){}}
+async function renderFeed(){await adsReady;const f=$('feed'),v=await loadFeed();f.innerHTML='';renderLinks();
+ if(!v.length){f.innerHTML='<div class="pad"><h2>No public videos yet</h2><p>Record one, or paste a YouTube link in Link.</p></div>';return}
+ v.forEach((x,i)=>{const s=document.createElement('div');s.className='slide';
+  s.innerHTML=x.embed?`<iframe data-src="${x.embed}" allow="autoplay;encrypted-media" allowfullscreen></iframe>`:`<video src="${x.url}" loop playsinline muted controls></video>`;
+  s.insertAdjacentHTML('beforeend',`<div class="cap"><b>${esc(x.caption||'')}</b><br><span class="tag">${esc((x.hashtags||[]).join(' '))}</span></div>`);if(x.id){const a=document.createElement('div');a.className='act';a.innerHTML='<button>Report</button>';a.onclick=()=>reportV(x);s.appendChild(a)}
+  f.appendChild(s);
+  const vid=s.querySelector('video');if(vid&&isDesk()){vid.addEventListener('loadedmetadata',()=>{vid.style.objectFit=vid.videoWidth>vid.videoHeight?'contain':'cover'});vid.ondblclick=toggleFs}
+  if(vid&&x.id){let last=0;vid.onloadedmetadata=()=>{const h=hist[x.id];if(h&&h.pos<vid.duration-2)vid.currentTime=h.pos};
+   vid.ontimeupdate=()=>{if(user&&Date.now()-last>5000){last=Date.now();db.collection('users').doc(user.uid).collection('history').doc(x.id).set({pos:vid.currentTime,title:x.caption||'',at:Date.now()}).catch(()=>{})}}}
+  if(!realPrem&&CONFIG.adEveryN&&(i+1)%CONFIG.adEveryN===0){const a=document.createElement('div');a.className='slide ad';a.dataset.cat=x.category||'';a.dataset.tags=(x.hashtags||[]).join(' ');f.appendChild(a);fillAd(a)}});
+ const io=window.feedIO=new IntersectionObserver(es=>es.forEach(e=>{const on=e.intersectionRatio>=.7,v=e.target.querySelector('video'),fr=e.target.querySelector('iframe');
+  if(v){if(on){v.muted=!userUnmuted;v.play().catch(()=>{v.muted=true;v.play()})}else{v.pause();v.muted=true}}
+  if(fr){if(on){if(fr.src!==fr.dataset.src)fr.src=fr.dataset.src}else if(fr.src&&fr.src!=='about:blank')fr.src='about:blank'}}),{threshold:[0,.7]});
+ f.querySelectorAll('.slide').forEach(s=>io.observe(s));$('hint').hidden=f.children.length<2}
+var userUnmuted=false;document.addEventListener('click',()=>userUnmuted=true,{once:true}); // browsers block sound until first tap
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('chips').innerHTML=['All',...CATS].map(c=>`<button class="${c==='All'?'on':''}">${c}</button>`).join('');
+$('chips').onclick=e=>{if(e.target.tagName!=='BUTTON')return;cat=e.target.textContent;[...$('chips').children].forEach(b=>b.classList.toggle('on',b===e.target));renderFeed()};
+/* ---- link player: stream only, ignore unsupported ---- */
+function linkProblem(u){let x;try{x=new URL(u)}catch(e){return 'That does not look like a link.'}const h=x.hostname.replace(/^www\.|^m\./,'');
+ if(h==='facebook.com'||h==='fb.watch'||h==='fb.com')return 'This Facebook link cannot be played. Use the full link of a public video (facebook.com/PageName/videos/...) copied from the browser address bar. fb.watch short links, Share-button links and private videos do not work.';
+ if(/(^|\.)tiktok\.com$/.test(h))return 'This TikTok link is not supported. Links from the Share button (vm.tiktok.com or vt.tiktok.com) do not work. Open the video in a web browser and copy the full address that contains tiktok.com/@name/video/...';
+ return null}
+function parseLink(u){let x;try{x=new URL(u)}catch(e){return null}const h=x.hostname.replace(/^www\.|^m\./,'');
+ if(h==='youtu.be')return{free:true,embed:'https://www.youtube.com/embed/'+x.pathname.slice(1)+'?autoplay=1'};
+ if(h==='youtube.com'){const id=x.searchParams.get('v')||(x.pathname.match(/\/(shorts|embed|live)\/([\w-]{6,})/)||[])[2];if(id)return{free:true,embed:'https://www.youtube.com/embed/'+id+'?autoplay=1'}}
+ if(h==='facebook.com'||h==='fb.com'){if(/\/videos\/|\/watch\/?\?v=|\/video\.php\?v=|\/reel\//.test(x.pathname+x.search))return{embed:'https://www.facebook.com/plugins/video.php?href='+encodeURIComponent(u)+'&show_text=false'}}
+ if(h==='tiktok.com'){const id=(x.pathname.match(/\/video\/(\d+)/)||[])[1];if(id)return{embed:'https://www.tiktok.com/embed/v2/'+id}}
+ if(h==='vimeo.com'){const id=x.pathname.match(/\/(\d+)/);if(id)return{embed:'https://player.vimeo.com/video/'+id[1]}}
+ if(h==='dailymotion.com'){const id=x.pathname.match(/video\/(\w+)/);if(id)return{embed:'https://www.dailymotion.com/embed/video/'+id[1]}}
+ return null}
+const prev=u=>`<p><button class="btn alt" onclick="this.closest('#linkout').innerHTML=''">Stop</button></p><div style="aspect-ratio:9/16;max-height:70vh"><iframe src="${u}" style="width:100%;height:100%;border:0" allow="autoplay;encrypted-media" allowfullscreen></iframe></div>`;
+async function renderLinks(){const box=$('saved');
+ if(!user||!db){box.innerHTML='<p class="tag">Sign in to see the links you have posted.</p>';return}
+ try{const q=await db.collection('videos').where('owner','==',user.uid).get(),l=q.docs.map(d=>d.data()).filter(x=>x.embed).sort((a,b)=>(b.at||0)-(a.at||0));
+  box.innerHTML=l.length?'':'<p class="tag">You have not posted any links yet.</p>';
+  l.forEach(x=>{const b=document.createElement('button');b.className='btn alt';b.style.margin='0 6px 6px 0';b.textContent=x.caption||new URL(x.embed).hostname;b.onclick=()=>{$('linkout').innerHTML=prev(x.embed)};box.appendChild(b)})}catch(e){box.innerHTML=''}}
+$('play').onclick=async()=>{const p=parseLink($('url').value.trim());
+ if(!p)return say(linkProblem($('url').value.trim())||'This link is not supported, so it was ignored.');
+ 
+ $('linkout').innerHTML=prev(p.embed);};
+/* ---- recorder: full-screen portrait preview, banner at bottom, browser-cache storage ---- */
+let stream,mr,chunks=[],t0=0,acc=0,tick,facing='user',lastBlob,paused=false,discardNext=false;
+const pickMime=()=>['video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t))||'';
+function endRec(msg){if(mr&&mr.state!=='inactive')mr.stop();if(msg)say(msg)}
+async function openCam(){try{if(stream)stream.getTracks().forEach(t=>t.stop());
+ stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,aspectRatio:9/16,width:{ideal:1080}},audio:true});$('pv').srcObject=stream;$('pv').play();camOff(false);
+ const vt=stream.getVideoTracks()[0];if(vt)vt.onended=()=>{if(mr&&mr.state!=='inactive')endRec('The camera stopped (another app, a call or a locked screen). Your video up to that point was kept.')}}
+ catch(e){say('Camera or microphone is blocked. Allow access in your browser settings.')}}
+function closeCam(){if(mr&&mr.state!=='inactive')mr.stop();stream&&stream.getTracks().forEach(t=>t.stop())}
+$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';closeCam();openCam()};
+$('go').onclick=async()=>{if(!stream)return say('The camera is not ready. Allow camera access, then try again.');const dl=Math.min(60,Math.max(0,+$('rdelay').value||0));
+ if(dl){$('go').disabled=true;for(let i=dl;i>0;i--){$('timer').textContent='Starting in '+i;await new Promise(r=>setTimeout(r,1000))}$('go').disabled=false}
+ chunks=[];discardNext=false;const mt=pickMime();
+ try{mr=new MediaRecorder(stream,mt?{mimeType:mt}:undefined)}catch(e){return say('This browser cannot record video. Try Chrome, Edge or Firefox.')}
+ mr.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+ mr.onerror=e=>endRec('Recording failed: '+((e.error&&e.error.name)||'unknown error'));
+ mr.onstop=()=>{clearInterval(tick);paused=false;$('go').hidden=false;$('stop').hidden=true;$('pause').hidden=true;$('rdel').hidden=true;
+  if(discardNext){discardNext=false;chunks=[];say('Recording deleted.');return}
+  if(!chunks.length){say('Nothing was recorded.');return}
+  lastBlob=new Blob(chunks,{type:mr.mimeType||mt||'video/webm'});
+  if(!realPrem)showInterstitial(()=>$('save').showModal());else $('save').showModal()};
+ mr.start(1000);acc=0;t0=Date.now();paused=false;$('go').hidden=true;$('stop').hidden=false;$('pause').hidden=false;$('pause').textContent='Pause';$('rdel').hidden=false;
+ tick=setInterval(()=>{const s=((paused?0:Date.now()-t0)+acc)/1e3|0;$('timer').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+  const lim=+$('rstop').value||0;if(lim&&s>=lim&&mr.state!=='inactive')mr.stop()},500)};
+$('pause').onclick=()=>{if(!mr||mr.state==='inactive')return;
+ if(mr.state==='recording'){mr.pause();acc+=Date.now()-t0;paused=true;$('pause').textContent='Resume'}else{mr.resume();t0=Date.now();paused=false;$('pause').textContent='Pause'}};
+$('stop').onclick=()=>{if(mr&&mr.state!=='inactive')mr.stop()};
+$('rdel').onclick=()=>{if(!mr||mr.state==='inactive')return;if(!confirm('Delete this recording? This cannot be undone.'))return;discardNext=true;mr.stop()};
+$('snap').onclick=()=>{const v=$('pv');if(!stream||!v.videoWidth)return say('The camera is not ready yet.');const c=document.createElement('canvas');c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);
+ c.toBlob(b=>{const im=new Image();im.onload=()=>{imgEl=im;imgRot=0;imgFlip=false;$('imgdlg').showModal();drawImgEd()};im.src=URL.createObjectURL(b)},'image/png')};
+function showInterstitial(done){const d=document.createElement('dialog');d.innerHTML='<div class="ad" style="min-width:280px;min-height:200px"></div><p><button class="btn">Continue</button></p>';document.body.appendChild(d);d.showModal();
+ fillAd(d.firstChild,'adsense');d.querySelector('button').onclick=()=>{d.close();d.remove();done()}} // video ads: add your network's video tag here
+/* IndexedDB */
+const idb=new Promise(r=>{const q=indexedDB.open('rb',1);q.onupgradeneeded=()=>q.result.createObjectStore('v',{keyPath:'id'});q.onsuccess=()=>r(q.result)});
+const tx=async(m,f)=>{const d=await idb;return new Promise(r=>{const t=d.transaction('v',m);const o=f(t.objectStore('v'));t.oncomplete=()=>r(o.result)})};
+const meta=()=>({id:Date.now(),blob:lastBlob,caption:$('cap').value,category:$('cat').value,hashtags:$('tags').value.split(',').map(s=>s.trim()).filter(Boolean).map(s=>s[0]==='#'?s:'#'+s),public:$('vis').value==='public'});
+$('edrec').onclick=()=>{const m=meta();$('save').close();openEditor(m)};
+$('discard').onclick=()=>{if(!confirm('Delete this recording? This cannot be undone.'))return;lastBlob=null;$('save').close();say('Recording deleted.')};
+$('keep').onclick=async()=>{storeGo('recording',$('cap').value,[$('cap').value],tagList($('tags').value));await tx('readwrite',s=>s.put(meta()));$('save').close();say('Saved in this browser. Upload or download it before clearing browser data.')};
+$('dl').onclick=async()=>{if(!(await useDownload()))return noDl();storeGo('recording',$('cap').value,[$('cap').value],tagList($('tags').value));saveFile(lastBlob,'video.webm')};
+$('up').onclick=async()=>{if(needSub('Uploading'))return;if(!user){$('save').close();return askSignIn()}
+ if(!CONFIG.firebase.storageBucket)return say('Set storageBucket in CONFIG first.');$('up').disabled=true;$('up').textContent='Uploading...';
+ const closeAd=realPrem?null:showUploadAd();
+ try{const m=meta(),ty=m.blob.type||'video/webm',ext=ty.includes('mp4')?'mp4':ty.includes('quicktime')?'mov':'webm',ref=firebase.storage().ref((m.public?'public/':'private/')+user.uid+'/'+m.id+'.'+ext);
+  await ref.put(m.blob,{contentType:ty.split(';')[0]});const url=await ref.getDownloadURL();
+  await db.collection('videos').add({url,caption:m.caption,category:m.category,hashtags:m.hashtags,public:m.public,owner:user.uid,at:Date.now()});
+  $('save').close();renderFeed();say(m.public?'Uploaded. It is now in the public feed.':'Uploaded as private. Find it in More.')}
+ catch(e){say('Upload failed ('+(e.code||e.message)+'). If it says unauthorized, publish the Storage and Firestore rules.')}finally{closeAd&&closeAd();$('up').disabled=false;$('up').textContent='Upload to cloud'}};
+async function renderMine(){const all=await tx('readonly',s=>s.getAll());$('mine').innerHTML=all&&all.length?'':'<p style="color:var(--mute)">Nothing saved yet. Record a video to start.</p>';
+ (all||[]).forEach(v=>{const d=document.createElement('div');d.className='item';const u=URL.createObjectURL(v.blob);
+  d.innerHTML=`<video src="${u}" controls playsinline></video><div><b>${esc(v.caption||'Untitled')}</b><br><span class="tag">${esc(v.hashtags.join(' '))}</span><br>${v.public?'Public':'Private'}<br><button class="btn alt" data-e="${v.id}">Edit</button> <button class="btn alt" data-r="${v.id}">Reel</button> <button class="btn alt" data-v="${v.id}">Voice</button> <button class="btn alt" data-x="${v.id}">Delete</button> <button class="btn alt" data-f="${v.id}">Face</button> <button class="btn alt" data-b="${v.id}">Background</button> <button class="btn alt" data-d="${v.id}">Download</button></div>`;$('mine').appendChild(d)});await renderCloud()}
+/* ---- editing/AI: needs your backend ---- */
+document.querySelectorAll('[data-ai]').forEach(b=>b.onclick=()=>{
+ if(b.dataset.ai!=='reel'&&!premium)return subMsg('This feature needs a paid plan.');
+ if(!CONFIG.aiApi)return say('Connect your AI backend in CONFIG.aiApi. See the README.');say('Pick a saved video, then upload the face or voice file. (UI to be wired to your backend.)')});
+/* ---- editor: trim, text, logo, fit to 9:16 (real-time render) ---- */
+const imgOf=f=>new Promise(r=>{if(!f)return r(null);const i=new Image();i.onload=()=>r(i);i.src=URL.createObjectURL(f)});
+async function renderEdit(src,o,st){const v=document.createElement('video');v.src=URL.createObjectURL(src);v.playsInline=true;await new Promise(r=>v.onloadedmetadata=r);
+ if(!isFinite(v.duration)){v.currentTime=1e101;await new Promise(r=>v.ontimeupdate=()=>r())}
+ v.currentTime=o.start;await new Promise(r=>v.onseeked=r);
+ const end=Math.min(o.end||v.duration,v.duration),W=720,H=1280,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const ctx=new AudioContext(),dest=ctx.createMediaStreamDestination();ctx.createMediaElementSource(v).connect(dest);await ctx.resume();
+ const rec=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()])),ch=[];
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rec.onstop=r);
+ const draw=()=>{const k=o.fit==='cover'?Math.max(W/v.videoWidth,H/v.videoHeight):Math.min(W/v.videoWidth,H/v.videoHeight),w=v.videoWidth*k,h=v.videoHeight*k;
+  g.fillStyle='#000';g.fillRect(0,0,W,H);g.drawImage(v,(W-w)/2,(H-h)/2,w,h);
+  if(o.logo){const lw=120,lh=o.logo.height*lw/o.logo.width;g.drawImage(o.logo,o.pos[1]==='r'?W-lw-24:24,o.pos[0]==='b'?H-lh-24:24,lw,lh)}
+  if(o.text){g.font='bold 44px system-ui';g.textAlign='center';g.lineWidth=8;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(o.text,W/2,H-140,W-60);g.fillText(o.text,W/2,H-140,W-60)}
+  if(!premium)wm(g,W,H);
+  if(v.ended||v.currentTime>=end){v.pause();rec.stop();return}st.textContent='Rendering '+Math.round(v.currentTime-o.start)+'s. Keep this tab open.';requestAnimationFrame(draw)};
+ rec.start(1000);await v.play();draw();await done;ctx.close();return new Blob(ch,{type:rec.mimeType||'video/webm'})}
+async function saveEdited(b,sfx){await tx('readwrite',s=>s.put({...vt,id:Date.now(),blob:b,caption:(vt.caption||'Untitled')+sfx}));renderMine()}
+$('ego').onclick=async()=>{$('ego').disabled=true;try{const b=await renderEdit(vt.blob,{start:+$('e0').value||0,end:+$('e1').value||0,text:$('etext').value,logo:await imgOf($('elogo').files[0]),pos:$('epos').value,fit:$('efit').value},$('estat'));await saveEdited(b,' (edited)');$('estat').textContent='Done. It is in My videos.'}catch(e){$('estat').textContent='';say('Editing failed. Try a shorter clip or another browser.')}finally{$('ego').disabled=false}};
+$('imp').onchange=async e=>{const f=e.target.files[0];if(!f)return;const v=document.createElement('video');v.src=URL.createObjectURL(f);await new Promise(r=>v.onloadedmetadata=r);
+ if(v.duration>CONFIG.freeUploadMin*60&&!premium)return subMsg('Imported videos longer than '+CONFIG.freeUploadMin+' minutes need a paid plan.');
+ const it={id:Date.now(),blob:f,caption:f.name.replace(/\.\w+$/,''),category:'News',hashtags:[],public:false};await tx('readwrite',s=>s.put(it));renderMine();openEditor(it)};
+async function renderCloud(){if(!db||!user)return;try{
+ const s=await db.collection('videos').where('owner','==',user.uid).get(),h=await db.collection('users').doc(user.uid).collection('history').orderBy('at','desc').limit(5).get();
+ let x='<h3>Uploaded</h3>';s.forEach(d=>{const v=d.data();x+=`<div class="item">${v.url?`<video src="${esc(v.url)}" controls playsinline></video>`:''}<div><b>${esc(v.caption||v.embed||'Untitled')}</b><br>${v.public?'Public':'Private'}<br><button class="btn alt" data-t="${d.id}" data-p="${!!v.public}">Make ${v.public?'private':'public'}</button></div></div>`});
+ x+='<h3>Recently watched</h3>'+(h.empty?'<p style="color:var(--mute)">Nothing yet.</p>':h.docs.map(d=>`<p>${esc(d.data().title||'Video')}</p>`).join(''));$('mine').insertAdjacentHTML('beforeend',x)}catch(e){}}
+/* ---- advice, hashtags, publish link, free quota, face ---- */
+const GEN=['Film upright (9:16) and hold the phone steady.','Hook viewers in the first 3 seconds.','Keep it 15 to 60 seconds with one idea per video.','Use good light (near a window) and clear sound without echo.','Add a caption and 3 to 5 hashtags: one broad, two for the category, one niche.','Post at regular times and end with a question to get comments.','To match your audience: watch the most-viewed videos in your category and make your own version with a fresh angle.'];
+const ADV=[['Lead with the headline in the first 3 seconds and say who, what, where and when. Name your source.','#news #breakingnews #today #update #headlines'],
+['Explain one issue clearly, stick to facts and show more than one side.','#politics #policy #election #government #debate'],
+['Open with one useful lesson or number, then give a simple example.','#business #entrepreneur #startup #smallbusiness #growth'],
+['Share one money tip with a simple example, and say it is not financial advice.','#finance #money #investing #savings #budget'],
+['Demo the gadget or app on screen, say who it helps and show the result quickly.','#tech #gadgets #ai #apps #innovation'],
+['Start with the best moment, add quick commentary and keep clips short.','#sports #highlights #matchday #training #goals'],
+['Hook with a surprise, keep the pace fast and use only sounds you have rights to.','#entertainment #funny #viral #trending #celebrity'],
+['Show a real daily routine in natural light with an honest voiceover.','#lifestyle #dailyroutine #tips #wellbeing #homelife'],
+['Share one clear tip, keep claims accurate and suggest seeing a professional for medical advice.','#health #wellness #fitness #nutrition #mentalhealth'],
+['Ask a surprising question first, then answer it with a simple demo or diagram.','#science #didyouknow #experiment #nature #space'],
+['Teach one idea per video with an example and a short recap at the end.','#education #learning #study #howto #tutorial'],
+['Show the place or problem on camera, then one action viewers can take.','#environment #climate #sustainability #recycling #nature'],
+['Open with the best view, film steady wide and close shots and add prices and tips.','#travel #explore #traveltips #destination #adventure'],
+['Show the car outside and inside, give real numbers and film a short drive.','#cars #automotive #carreview #driving #motors'],
+['Show the work being made or performed and tell the story behind it.','#art #culture #creative #music #artist'],
+['Tell a real story from your community and let people speak for themselves.','#society #community #people #stories #issues'],
+['Stick to verified facts, do not name people who are not charged and avoid graphic scenes.','#crime #justice #law #safety #court'],
+['Report only verified information, never share sensitive details and explain the context.','#defence #security #military #safety #worldnews'],
+['Speak with respect, explain the meaning behind the practice and never attack other beliefs.','#faith #religion #worship #spirituality #community'],
+['Film close-ups of the food or farm work, show each step and give ingredients or tips.','#food #recipe #farming #agriculture #cooking'],
+['Walk through the property in one smooth shot and state the price and location clearly.','#realestate #property #homes #housing #investment'],
+['Use good light, show before and after and name the products you use.','#fashion #beauty #style #ootd #makeup'],
+['Start with your best play, add live reactions and keep game and voice audio balanced.','#gaming #esports #gamer #gameplay #livestream'],
+['Comment on a trend with your own angle and keep it under 30 seconds.','#socialmedia #trends #digitalculture #creator #viral'],
+['Show the road, rail or project clearly and explain how it affects daily life.','#transport #infrastructure #roads #railway #commute'],
+['Explain one idea (cost, source or saving) with a simple visual.','#energy #solar #power #renewables #savings'],
+['Show the place or object, tell the story in order and name your sources.','#history #heritage #onthisday #museum #past'],
+['Treat people with dignity, get consent before filming and show how viewers can help.','#humanitarian #aid #community #support #charity'],
+['Compare prices or products with real numbers and show proof such as receipts.','#consumer #review #deals #shopping #rights'],
+['Show the process step by step, keep safety visible and explain what is made.','#industry #manufacturing #factory #engineering #production']];
+const tagList=v=>v.split(',').map(x=>x.trim()).filter(Boolean).map(x=>x[0]==='#'?x:'#'+x);
+['lcat','acat'].forEach(id=>$(id).innerHTML=$('cat').innerHTML);
+const BROAD='#fyp #viral #trending #foryou #explore #reels #shorts #video #creator #share'.split(' ');
+const STOP=new Set('this that with from have your about what when will they them were been into just like more some very make made over also than then only here there their which would could should'.split(' '));
+const kw=t=>[...new Set((t.toLowerCase().match(/[a-z]{4,}/g)||[]).filter(w=>!STOP.has(w)))].slice(0,6).map(w=>'#'+w);
+function sugs(sel,inp,box){const a=ADV[Math.max(0,CATS.indexOf($(sel).value))],b=$(box),cap=$(sel==='lcat'?'lcap':'cap').value;
+ const all=[...new Set([...a[1].split(' '),...kw(cap),...BROAD])],tags=premium?all:all.slice(0,PRC.freeTags);
+ b.innerHTML='<p class="tag">'+esc(a[0])+'</p>'+tags.map(t=>'<button type="button" class="btn alt" style="margin:0 6px 6px 0;padding:4px 10px">'+t+'</button>').join('');
+ b.querySelectorAll('button').forEach(x=>x.onclick=()=>{const el=$(inp),h=tagList(el.value);if(!h.includes(x.textContent))el.value=[...h,x.textContent].join(', ')});
+ if(!premium&&all.length>tags.length){const u=document.createElement('button');u.type='button';u.className='btn';u.style.cssText='margin:0 6px 6px 0;padding:4px 10px';u.textContent='Unlock '+(all.length-tags.length)+' more hashtags';u.onclick=()=>needSub('More hashtags');b.appendChild(u)}}
+$('cap').oninput=()=>sugs('cat','tags','ssug');$('lcap').oninput=()=>sugs('lcat','ltags','lsug')
+$('cat').onchange=()=>sugs('cat','tags','ssug');$('lcat').onchange=()=>sugs('lcat','ltags','lsug');sugs('cat','tags','ssug');sugs('lcat','ltags','lsug');
+function advice(){const i=Math.max(0,CATS.indexOf($('acat').value)),a=ADV[i];
+ $('abox').innerHTML='<p><b>For '+esc(CATS[i])+'</b></p><p>'+esc(a[0])+'</p><p><b>Hashtags</b><br><span class="tag">'+a[1]+'</span></p><p><b>For any video</b></p><ul>'+GEN.map(g=>'<li>'+esc(g)+'</li>').join('')+'</ul>'}
+$('acat').onchange=()=>{$('cat').value=$('acat').value;$('lcat').value=$('acat').value;advice();sugs('cat','tags','ssug');sugs('lcat','ltags','lsug')};
+['advrec','advlink'].forEach(id=>$(id).onclick=()=>{$('acat').value=$('cat').value;advice();$('advdlg').showModal()});
+$('pub').onclick=async()=>{const u=$('url').value.trim(),p=parseLink(u);
+ if(!p)return say(linkProblem($('url').value.trim())||'This link is not supported, so it was ignored.');
+ 
+ const cu=firebase.auth().currentUser;if(!cu)return askSignIn();
+ if(!(await promoGate()))return;
+ const lim=pro?15:premium?10:3,used=await cnt('links_'+cu.uid+'_'+month());
+ if(used>=lim){if(!pro)payPref=premium?'pro':'plus';return subMsg('You have posted your '+lim+' links for this month. '+(pro?'Pro allows 15 a month.':premium?'Pro allows 15 a month.':'Plus allows 10 a month and Pro 15.'))}
+ try{await db.collection('videos').add({embed:p.embed,sourceUrl:u,caption:$('lcap').value.trim()||new URL(u).hostname,category:$('lcat').value,hashtags:tagList($('ltags').value),public:true,owner:cu.uid,at:Date.now()});renderFeed();await bump('links_'+cu.uid+'_'+month());linkStatus();storeGo('link',u,[$('lcap').value],tagList($('ltags').value));say('Published. It now streams in the public feed.')}
+ catch(e){console.error('publish',e);say('Could not publish ('+(e.code||e.message)+'). Signed in as '+cu.email+' on project '+CONFIG.firebase.projectId+'. Details: '+(e.message||'none')+'.'+(e.code==='permission-denied'?' Firestore refused the write. Check that the (default) database exists, that firestore.rules is published, and that App Check is not enforced.':''))}};
+async function freeLeft(k){let u=JSON.parse(localStorage.freeUsed||'{}');
+ if(user&&db){try{const d=await db.collection('users').doc(user.uid).collection('usage').doc('free').get();if(d.exists)u={...u,...d.data()}}catch(e){}}return !u[k]}
+async function markFree(k){const u=JSON.parse(localStorage.freeUsed||'{}');u[k]=1;localStorage.freeUsed=JSON.stringify(u);
+ if(user&&db)try{await db.collection('users').doc(user.uid).collection('usage').doc('free').set({[k]:1},{merge:true})}catch(e){}}
+var aiKind='face';
+$('fgo').onclick=async()=>{if(needAi('Face and background change'))return;const f=$('ffile').files[0],k=aiKind;if(!f)return say('Choose an image first.');
+ if(!CONFIG.aiApi)return say('This feature is not switched on yet.');
+ $('fgo').disabled=true;$('fstat').textContent='Processing on the server...';
+ try{const fd=new FormData();fd.append('video',vt.blob);fd.append(k==='face'?'face':'image',f);const j=await (await fetch(CONFIG.aiApi+'/'+k,{method:'POST',body:fd})).json();
+  await saveNew(await (await fetch(j.url)).blob(),k);$('fstat').textContent='Done. It is in My videos. Tap Download there.'}catch(e){$('fstat').textContent='';say('Could not complete the change.')}finally{$('fgo').disabled=false}};
+/* ---- site tries, upload ad, avatar studio ---- */
+const siteName=p=>/youtube/.test(p.embed)?'YouTube':/facebook/.test(p.embed)?'Facebook':/tiktok/.test(p.embed)?'TikTok':/vimeo/.test(p.embed)?'Vimeo':'Dailymotion';
+async function siteTry(n){const k='try_'+n;let u=JSON.parse(localStorage.freeUsed||'{}'),c=u[k]||0;
+ if(user&&db){try{const d=await db.collection('users').doc(user.uid).collection('usage').doc('free').get();if(d.exists)c=Math.max(c,d.data()[k]||0)}catch(e){}}
+ if(c>=2)return false;u[k]=c+1;localStorage.freeUsed=JSON.stringify(u);
+ if(user&&db)try{await db.collection('users').doc(user.uid).collection('usage').doc('free').set({[k]:c+1},{merge:true})}catch(e){}
+ renderSites();return true}
+function renderSites(){$('sites').innerHTML='<p class="tag"><b>Works with:</b> YouTube and Shorts, Facebook (public videos, full link such as facebook.com/PageName/videos/...), TikTok (full link copied from the browser address bar, containing tiktok.com/@name/video/...), Vimeo and Dailymotion.</p><p style="color:var(--bad)"><b>Not supported:</b> Facebook fb.watch short links, Share-button links and private videos, TikTok Share-button links (vm.tiktok.com or vt.tiktok.com), and links from other sites.</p>';linkStatus()}
+renderSites();
+function showUploadAd(){const d=document.createElement('dialog');d.innerHTML='<p class="tag">Uploading your video, please wait...</p><div class="ad" style="min-width:280px;min-height:200px"></div>';document.body.appendChild(d);d.showModal();fillAd(d.lastChild,'adsense');return()=>{d.close();d.remove()}}
+$('feed').addEventListener('scroll',()=>{$('hint').hidden=true});
+const AV=[{n:'Person 1',t:'h',c:'#f1c27d',h:'#2b1b0e'},{n:'Person 2',t:'h',c:'#c68642',h:'#5a3825'},{n:'Person 3',t:'h',c:'#8d5524',h:'#000'},
+ {n:'Fox',t:'a',c:'#e8742a',e:'p',ec:'#3b2314',s:'#fff3e0',nose:'#222'},{n:'Rabbit',t:'a',c:'#f4f4f4',e:'l',ec:'#f6b6c8',s:'#fff',nose:'#e88aa3'},
+ {n:'Cat',t:'a',c:'#9aa0a6',e:'p',ec:'#f0a0b0',s:'#e8e8e8',nose:'#e88aa3'},{n:'Dog',t:'a',c:'#c58b4e',e:'f',ec:'#7a4a22',s:'#f3d9b1',nose:'#222'},
+ {n:'Panda',t:'a',c:'#fafafa',e:'r',ec:'#111',s:'#fff',nose:'#111',patch:'#111'},{n:'Bear',t:'a',c:'#8b5a2b',e:'r',ec:'#5c3a1a',s:'#d9b48a',nose:'#222'},
+ {n:'Frog',t:'a',c:'#6cbf4b',e:'b',ec:'#6cbf4b',s:'#a5e08a',nose:'#2f6b1d'},{n:'Owl',t:'a',c:'#a0764a',e:'p',ec:'#7a5632',s:'#f1dcb8',nose:'#f0a020'}];
+let fi=0,avOpen=0;const avg=$('avc').getContext('2d');
+function drawAv(){drawAv0();if(!premium)wm(avg,360,360)}
+function drawAv0(){const g=avg,a=AV[fi],o=avOpen,E=(x,y,rx,ry,col,rot)=>{g.fillStyle=col;g.beginPath();g.ellipse(x,y,rx,ry,rot||0,0,7);g.fill()},T=(q,col)=>{g.fillStyle=col;g.beginPath();g.moveTo(q[0],q[1]);g.lineTo(q[2],q[3]);g.lineTo(q[4],q[5]);g.fill()};
+ g.fillStyle='#16344a';g.fillRect(0,0,360,360);
+ if(a.t==='h'){E(180,160,120,120,a.h);E(180,185,95,110,a.c);E(140,160,9,9,'#111');E(220,160,9,9,'#111');E(180,235,28,6+o*22,'#7a1f2b');return}
+ if(a.e==='p'){T([95,125,120,25,175,95],a.c);T([265,125,240,25,185,95],a.c);T([112,112,125,60,152,100],a.ec);T([248,112,235,60,208,100],a.ec)}
+ else if(a.e==='l'){E(135,60,24,80,a.c,-.15);E(225,60,24,80,a.c,.15);E(135,60,12,60,a.ec,-.15);E(225,60,12,60,a.ec,.15)}
+ else if(a.e==='r'){const k=a.c==='#fafafa'?'#333':'#a06b3b';E(100,100,40,40,a.ec);E(260,100,40,40,a.ec);E(100,100,22,22,k);E(260,100,22,22,k)}
+ else if(a.e==='f'){E(88,170,30,62,a.ec,.25);E(272,170,30,62,a.ec,-.25)}
+ E(180,195,112,100,a.c);
+ if(a.e==='b'){E(125,105,34,34,a.c);E(235,105,34,34,a.c);E(125,105,20,20,'#fff');E(235,105,20,20,'#fff');E(125,105,9,9,'#111');E(235,105,9,9,'#111')}
+ else{if(a.patch){E(140,178,26,32,a.patch,.3);E(220,178,26,32,a.patch,-.3)}E(140,178,11,11,a.patch?'#fff':'#111');E(220,178,11,11,a.patch?'#fff':'#111');if(a.patch){E(141,179,6,6,'#111');E(221,179,6,6,'#111')}}
+ E(180,238,56,40,a.s);E(180,222,17,12,a.nose);E(180,252,22,4+o*20,'#7a1f2b');
+ if(a.n==='Cat'||a.n==='Fox'){g.strokeStyle='#444';g.lineWidth=3;[-1,1].forEach(d=>[0,12,24].forEach(k=>{g.beginPath();g.moveTo(180+d*40,236+k/2);g.lineTo(180+d*105,226+k);g.stroke()}))}}
+AV.forEach((a,i)=>{a.free=i<3||a.n==='Fox'||a.n==='Rabbit'});
+function renderAvChips(){$('avfaces').innerHTML=AV.map((a,i)=>'<button type="button" class="btn alt" data-i="'+i+'" style="margin:0 6px 6px 0;padding:6px 12px;'+(i===fi?'border-color:var(--rec)':'')+'">'+a.n+(a.free||premium?'':' \uD83D\uDD12')+'</button>').join('')}
+renderAvChips();
+$('avfaces').onclick=e=>{const i=e.target.dataset.i;if(i===undefined)return;if(!AV[+i].free&&!premium)return needSub('This character');fi=+i;renderAvChips();drawAv()};
+function loadVoices(){const v=speechSynthesis.getVoices();$('avvoice').innerHTML=v.map((x,i)=>`<option value="${i}">${esc(x.name)} (${x.lang})</option>`).join('')||'<option value="-1">No computer voices found on this device</option>'}
+if('speechSynthesis' in window){loadVoices();speechSynthesis.onvoiceschanged=loadVoices}
+function speakAv(text,done){if(!('speechSynthesis' in window)||!text){done&&done();return}
+ const vs=speechSynthesis.getVoices(),u=new SpeechSynthesisUtterance(text),v=vs[+$('avvoice').value];if(v){u.voice=v;u.lang=v.lang}else u.lang='en-US';u.pitch=+$('avpit').value;u.rate=+$('avrate').value;u.volume=1;
+ const iv=setInterval(()=>{avOpen=Math.abs(Math.sin(Date.now()/90));drawAv()},40);let fin=false;const end=()=>{if(fin)return;fin=true;clearInterval(iv);avOpen=0;drawAv();done&&done()};u.onend=end;u.onerror=end;
+ if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();speechSynthesis.resume();setTimeout(()=>speechSynthesis.speak(u),80)}
+async function tabAudio(){try{const d=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true,preferCurrentTab:true});const a=d.getAudioTracks();d.getVideoTracks().forEach(t=>t.stop());return a.length?a:null}catch(e){return null}}
+var avStop=null;
+async function avRun(rec){const mode=$('avsrc').value,t=$('avtext').value.trim();
+ if(!AV[fi].free&&!premium)return needSub('This character');
+ if(mode==='text'&&!t)return say('Type what the avatar should say.');
+ if(mode==='text'&&!speechSynthesis.getVoices().length)return say('This device has no computer voices. Use the microphone or an audio file instead.');
+ if(mode==='file'&&!$('avfile').files[0])return say('Choose an audio file first.');
+ let ctx=null,dest=null,tracks=[],analyser=null,stopSrc=()=>{},ended;const finish=new Promise(r=>ended=r);
+ if(mode==='mic'||mode==='file'){ctx=new (window.AudioContext||window.webkitAudioContext)();await ctx.resume();analyser=ctx.createAnalyser();analyser.fftSize=512;dest=ctx.createMediaStreamDestination();
+  if(mode==='mic'){let ms;try{ms=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){ctx.close();return say('The microphone is blocked. Allow access in your browser settings.')}
+   const src=ctx.createMediaStreamSource(ms);src.connect(analyser);src.connect(dest);stopSrc=()=>ms.getTracks().forEach(x=>x.stop())}
+  else{const a=new Audio(URL.createObjectURL($('avfile').files[0])),src=ctx.createMediaElementSource(a);src.connect(analyser);src.connect(ctx.destination);src.connect(dest);a.onended=()=>ended();a.play();stopSrc=()=>a.pause()}
+  tracks=dest.stream.getAudioTracks()}
+ else if(rec){say('Your browser will ask to share a tab. Choose This tab and tick Share tab audio so the voice is recorded.');const ta=await tabAudio();if(ta)tracks=ta;else say('No sound could be captured, so the video will be silent. For a video with sound use the microphone or an audio file.')}
+ let mr=null,ch=[],done=null;const mt=pickMime();
+ if(rec){mr=new MediaRecorder(new MediaStream([...$('avc').captureStream(30).getVideoTracks(),...tracks]),mt?{mimeType:mt}:undefined);mr.ondataavailable=e=>e.data.size&&ch.push(e.data);done=new Promise(r=>mr.onstop=r);mr.start(500)}
+ const buf=new Uint8Array(analyser?analyser.fftSize:1);let run=true;
+ const loop=()=>{if(!run)return;analyser.getByteTimeDomainData(buf);let q=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;q+=v*v}avOpen=Math.min(1,Math.sqrt(q/buf.length)*5);drawAv();requestAnimationFrame(loop)};
+ if(analyser)loop();else speakAv(t,()=>ended());
+ avStop=()=>ended();$('avstop').hidden=false;
+ await finish;
+ run=false;stopSrc();if(speechSynthesis)speechSynthesis.cancel();if(mr&&mr.state!=='inactive'){mr.stop();await done}if(ctx)ctx.close();avOpen=0;drawAv();$('avstop').hidden=true;avStop=null;
+ return rec?new Blob(ch,{type:(mr&&mr.mimeType)||mt||'video/webm'}):true}
+$('avsrc').onchange=()=>{const m=$('avsrc').value;$('avtextbox').hidden=m!=='text';$('avfilebox').hidden=m!=='file'};
+$('avstop').onclick=()=>{avStop&&avStop()};$('avdlg').onclose=()=>{avStop&&avStop();if('speechSynthesis' in window)speechSynthesis.cancel()};
+$('avprev').onclick=async()=>{$('avprev').disabled=true;$('avmake').disabled=true;try{await avRun(false)}finally{$('avprev').disabled=false;$('avmake').disabled=false}};
+$('avmake').onclick=async()=>{$('avmake').disabled=true;$('avprev').disabled=true;$('avstat').textContent='Creating. Keep this tab open.';
+ try{let blob;
+  if(CONFIG.aiApi&&$('avsrc').value==='text'&&ai){const j=await (await fetch(CONFIG.aiApi+'/avatar',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({face:fi,voice:($('avvoice').selectedOptions[0]||{}).text,text:$('avtext').value})})).json();blob=await (await fetch(j.url)).blob()}
+  else blob=await avRun(true);
+  if(blob&&blob.size){await tx('readwrite',s=>s.put({id:Date.now(),blob,caption:'Avatar video',category:'Entertainment',hashtags:[],public:false,free:!premium}));renderMine();$('avstat').textContent='Done. Find it in My videos and tap Download.'}else $('avstat').textContent=''}
+ catch(e){console.error(e);$('avstat').textContent='';say('Could not create the video.')}finally{$('avmake').disabled=false;$('avprev').disabled=false}};
+$('avbtn').onclick=()=>{drawAv();$('avdlg').showModal()};
+function saveFile(b,n){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=n;a.click();if($('save').open)$('save').close();$('dlnote').showModal()}
+$('golink').onclick=()=>{$('dlnote').close();document.querySelector('#nav [data-t=link]').click()};
+/* ---- download allowance + full editor ---- */
+const noDl=()=>needSub('Downloading');
+async function useDownload(){return true}
+const AR={'9:16':[9,16],'1:1':[1,1],'4:5':[4,5],'16:9':[16,9]};let ed=null,edS={rot:0,flip:false},exported=null;
+const fx=()=>($('xpre').value+' '+(window.xcf||'')+' brightness('+$('xbri').value+'%) contrast('+$('xcon').value+'%) saturate('+$('xsat').value+'%)').trim();
+function prevFx(){const v=$('xv');v.style.filter=fx();v.style.transform='rotate('+edS.rot+'deg) scaleX('+(edS.flip?-1:1)+')';v.playbackRate=+$('xspd').value;v.volume=$('xvo').value/100}
+function openEditor(item){ed={...item};edS={rot:0,flip:false};exported=null;$('xdl').hidden=true;$('xst').textContent='';$('xv').src=URL.createObjectURL(ed.blob);prevFx();$('editor').showModal()}
+['xpre','xbri','xcon','xsat','xspd','xvo'].forEach(id=>$(id).oninput=prevFx);
+$('xrot').onclick=()=>{edS.rot=(edS.rot+90)%360;prevFx()};$('xflip').onclick=()=>{edS.flip=!edS.flip;prevFx()};
+$('xsa').onclick=()=>$('xa').value=$('xv').currentTime.toFixed(1);$('xsb').onclick=()=>$('xb').value=$('xv').currentTime.toFixed(1);
+async function renderPro(src,o,st){const v=document.createElement('video');v.src=URL.createObjectURL(src);v.playsInline=true;await new Promise(r=>v.onloadedmetadata=r);
+ if(!isFinite(v.duration)){v.currentTime=1e101;await new Promise(r=>v.ontimeupdate=()=>r())}
+ v.currentTime=o.start;await new Promise(r=>v.onseeked=r);v.playbackRate=o.speed;
+ const end=Math.min(o.end||v.duration,v.duration),W=o.ar[0]<=o.ar[1]?o.q:Math.round(o.q*o.ar[0]/o.ar[1]),H=o.ar[0]<=o.ar[1]?Math.round(o.q*o.ar[1]/o.ar[0]):o.q,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d');
+ const ctx=new AudioContext(),dest=ctx.createMediaStreamDestination(),gv=ctx.createGain();gv.gain.value=o.vorig;ctx.createMediaElementSource(v).connect(gv).connect(dest);
+ let a=null;if(o.audio){a=new Audio(URL.createObjectURL(o.audio));const ga=ctx.createGain();ga.gain.value=o.vnew;ctx.createMediaElementSource(a).connect(ga).connect(dest)}
+ await ctx.resume();const rec=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...dest.stream.getAudioTracks()]),{videoBitsPerSecond:o.q>=2160?2e7:o.q>=1080?8e6:4e6}),ch=[];
+ rec.ondataavailable=e=>e.data.size&&ch.push(e.data);const done=new Promise(r=>rec.onstop=r);
+ const S=Math.min(W,H)/720,pos=(p,w,h)=>[p[1]==='r'?W-w-24*S:24*S,p[0]==='b'?H-h-24*S:24*S];
+ const draw=()=>{g.save();g.fillStyle='#000';g.fillRect(0,0,W,H);g.filter=o.filter||'none';g.translate(W/2,H/2);g.rotate(o.rot*Math.PI/180);if(o.flip)g.scale(-1,1);
+  const vw=v.videoWidth,vh=v.videoHeight,sw=o.rot%180?vh:vw,sh=o.rot%180?vw:vh,k=o.fit==='cover'?Math.max(W/sw,H/sh):Math.min(W/sw,H/sh);g.drawImage(v,-vw*k/2,-vh*k/2,vw*k,vh*k);g.restore();
+  if(o.hide){g.save();g.beginPath();g.rect(o.hide[0]/100*W,o.hide[1]/100*H,o.hide[2]/100*W,o.hide[3]/100*H);g.clip();g.filter='blur('+Math.round(W/40)+'px)';g.drawImage(c,0,0);g.restore()}
+  if(o.logo){const lw=120*S,lh=o.logo.height*lw/o.logo.width,[x,y]=pos(o.lpos,lw,lh);g.drawImage(o.logo,x,y,lw,lh)}
+  if(o.sticker){g.font=Math.round(96*S)+'px serif';g.textBaseline='top';g.textAlign='left';const[x,y]=pos(o.spos,100*S,100*S);g.fillText(o.sticker,x,y)}
+  if(o.text){g.font='bold '+Math.round(o.tsize*S)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8*S;g.strokeStyle='#000';g.fillStyle=o.tcol;const y=o.tpos==='t'?H*.14:o.tpos==='m'?H/2:H*.86;g.strokeText(o.text,W/2,y,W-60);g.fillText(o.text,W/2,y,W-60)}
+  if(!premium)wm(g,W,H);
+  if(v.ended||v.currentTime>=end){v.pause();a&&a.pause();rec.stop();return}st.textContent='Exporting '+Math.round(v.currentTime-o.start)+'s. Keep this tab open.';requestAnimationFrame(draw)};
+ rec.start(1000);await Promise.all([v.play(),a?a.play():0]);draw();await done;ctx.close();return new Blob(ch,{type:rec.mimeType||'video/webm'})}
+$('xexp').onclick=async()=>{if($('xq').value==='2160'&&needSub('4K export'))return;const au=$('xaud').files[0];
+ $('xexp').disabled=true;$('xdl').hidden=true;
+ try{const o={start:+$('xa').value||0,end:+$('xb').value||0,speed:+$('xspd').value,filter:fx(),rot:edS.rot,flip:edS.flip,ar:AR[$('xar').value],q:+$('xq').value,hide:$('xhide').checked?[+$('xhx').value,+$('xhy').value,+$('xhw').value,+$('xhh').value]:null,fit:$('xfit').value,text:$('xtxt').value,tcol:$('xtcol').value,tsize:+$('xtsz').value,tpos:$('xtpos').value,sticker:$('xemo').value,spos:$('xepos').value,logo:await imgOf($('xlogo').files[0]),lpos:$('xlpos').value,vorig:$('xvo').value/100,audio:au,vnew:$('xvn').value/100};
+  exported=await renderPro(ed.blob,o,$('xst'));
+  await tx('readwrite',s=>s.put({...ed,id:Date.now(),blob:exported,caption:(ed.caption||'Untitled')+' (edited)'}));renderMine();
+  $('xst').textContent='Done. Saved in My videos.';$('xdl').hidden=false}
+ catch(e){console.error(e);$('xst').textContent='';say('Export failed. Try a shorter clip or another browser.')}finally{$('xexp').disabled=false}};
+$('xdl').onclick=async()=>{if(!(await useDownload()))return noDl();saveFile(exported,(ed.caption||'video')+'.webm')};
+async function aiEdit(kind){const f=$('ximg').files[0];if(!f)return say('Choose an image first.');if(!CONFIG.aiApi)return say('This feature is not switched on yet.');
+ if(needAi('AI '+kind+' change'))return;
+ $('xst').textContent='Processing on the server...';
+ try{const fd=new FormData();fd.append('video',ed.blob);fd.append(kind==='face'?'face':'image',f);const j=await (await fetch(CONFIG.aiApi+'/'+kind,{method:'POST',body:fd})).json();
+  ed.blob=await (await fetch(j.url)).blob();$('xv').src=URL.createObjectURL(ed.blob);prevFx();if(!premium)await markFree(kind);$('xst').textContent='Applied. Keep editing or export.'}
+ catch(e){$('xst').textContent='';say('Could not complete the change.')}}
+$('xface').onclick=()=>aiEdit('face');$('xbg').onclick=()=>aiEdit('background');
+/* ---- gates, promo, tutorial, device check ---- */
+function subMsg(t){say(t);$('msgsub').hidden=false}
+function needSub(what){if(premium)return false;subMsg(what+' needs a paid plan.');return true}
+$('signout').onclick=()=>{try{firebase.auth().signOut()}catch(e){}};
+$('msgsub').onclick=()=>{msg.close();$('sub').click()};
+function promoGate(){if(premium)return Promise.resolve(true);return new Promise(r=>{const d=$('promo');d.showModal();
+ $('pgo').onclick=()=>{d.close();r(true)};$('psub').onclick=()=>{d.close();$('sub').click();r(false)};d.onclose=()=>r(false)})}
+$('tut').onclick=async()=>{if(!db)return say('Not ready yet.');
+ try{const d=await db.collection('config').doc('tutorial').get(),u=d.exists?d.data().url:'';
+  if(!u)return say('The tutorial is coming soon.');
+  const p=parseLink(u);if(!p){window.open(u,'_blank');return}
+  $('tutbox').innerHTML=prev(p.embed).replace(new RegExp('<p>.*?</p>'),'');$('tutdlg').showModal()}catch(e){say('Could not load the tutorial.')}};
+$('tutclose').onclick=()=>$('tutdlg').close();$('tutdlg').onclose=()=>{$('tutbox').innerHTML=''};
+async function fpHash(){const raw=[navigator.platform,navigator.language,(navigator.userAgent.match(/(Chrome|Firefox|Safari|Edg|OPR)/g)||[]).join(','),Math.max(screen.width,screen.height)+'x'+Math.min(screen.width,screen.height),Intl.DateTimeFormat().resolvedOptions().timeZone,navigator.hardwareConcurrency||''].join('|');
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(raw));return [...new Uint8Array(b)].slice(0,8).map(x=>x.toString(16).padStart(2,'0')).join('')}
+var sessUnsub=null;
+async function checkDevice(u){try{const fp=await fpHash(),ref=db.collection('users').doc(u.uid).collection('session').doc('current'),d=await ref.get(),old=d.exists?d.data().fp:null;
+  if(old&&old!==fp&&!window.justIn){await firebase.auth().signOut();say('We noticed a different device or browser. Please sign in again.');return false}
+  if(old!==fp)await ref.set({fp,at:Date.now()});window.justIn=false;
+  if(sessUnsub)sessUnsub();sessUnsub=ref.onSnapshot(x=>{if(x.exists&&x.data().fp!==fp){firebase.auth().signOut();say('You signed in on another device or browser, so this one was signed out.')}})}
+ catch(e){console.error('device check',e)}return true}
+/* ---- ads config from admin, likes, views, share, report, search ---- */
+async function loadAds(){try{const d=await db.collection('config').doc('ads').get();if(!d.exists)return;const c=d.data();
+ if(c.adsenseClient){CONFIG.adsense.client=c.adsenseClient;CONFIG.adsense.slot=c.adsenseSlot||'';
+  if(!document.querySelector('script[src*="adsbygoogle.js"]')){const sc=document.createElement('script');sc.async=true;sc.crossOrigin='anonymous';sc.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client='+c.adsenseClient;document.head.appendChild(sc)}}
+ if(c.ezoicIds)CONFIG.ezoic.ids=String(c.ezoicIds).split(',').map(x=>+x.trim()).filter(Boolean);
+ if(c.adEvery)CONFIG.adEveryN=+c.adEvery;if(Array.isArray(c.networks))CONFIG.networks=c.networks}catch(e){console.error('ads config',e)}}
+async function reportV(x){if(!user)return askSignIn();const r=prompt('Why are you reporting this video? (spam, nudity, violence, hate, copyright, other)');if(!r)return;
+ try{await db.collection('reports').add({vid:x.id,reason:r.slice(0,100),uid:user.uid,at:Date.now()});say('Thanks. We will review it.')}catch(e){say('Could not send the report.')}}
+$('q').onchange=()=>renderFeed();
+/* ---- text and image to video ---- */
+const wrapT=(g,t,mw)=>{const o=[];let l='';t.split(' ').forEach(w=>{const n=l?l+' '+w:w;if(g.measureText(n).width>mw&&l){o.push(l);l=w}else l=n});if(l)o.push(l);return o};
+async function runT2V(rec){const text=$('ttxt').value.trim(),img=await imgOf($('timg').files[0]),aud=$('taud').files[0],words=text.split(/\s+/).filter(Boolean);
+ if(!text&&!img){say('Add some text or an image first.');return null}
+ if(needSub('Text and image to video'))return null;
+ const W=720,H=1280,c=$('tc'),g=c.getContext('2d'),dur=Math.min(60,Math.max(4,words.length*.45+2)),mode=$('tmot').value,st=$('tstyle').value,bg=$('tbg').value,tcol=$('tcol').value;
+ let ctx=null,a=null,dest=null;
+ if(aud){ctx=new AudioContext();a=new Audio(URL.createObjectURL(aud));const gn=ctx.createGain();gn.gain.value=$('tvol').value/100;ctx.createMediaElementSource(a).connect(gn);dest=ctx.createMediaStreamDestination();gn.connect(dest);if(!rec)gn.connect(ctx.destination);await ctx.resume()}
+ let mr=null,ch=[],done=null;
+ if(rec){mr=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...(dest?dest.stream.getAudioTracks():[])]));mr.ondataavailable=e=>e.data.size&&ch.push(e.data);done=new Promise(r=>mr.onstop=r);mr.start(1000)}
+ if(a)a.play();const t0=performance.now();
+ await new Promise(res=>{const frame=()=>{const t=(performance.now()-t0)/1000,p=Math.min(1,t/dur),q=Math.min(1,t/(dur*.75));
+  g.globalAlpha=1;g.fillStyle=bg;g.fillRect(0,0,W,H);
+  if(img){const k=Math.max(W/img.width,H/img.height)*(mode==='in'?1+.25*p:mode==='out'?1.25-.25*p:1.2),ox=mode==='pan'?(p-.5)*W*.15:0;g.drawImage(img,W/2-img.width*k/2+ox,H/2-img.height*k/2,img.width*k,img.height*k);g.fillStyle='rgba(0,0,0,.25)';g.fillRect(0,0,W,H)}
+  if(text){let shown=text,al=1,dy=0;
+   if(st==='type')shown=text.slice(0,Math.ceil(text.length*q));else if(st==='words')shown=words.slice(0,Math.ceil(words.length*q)).join(' ');else if(st==='fade')al=Math.min(1,t/1.5);else{al=Math.min(1,t);dy=(1-Math.min(1,t))*120}
+   g.globalAlpha=al;g.font='bold 64px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillStyle=tcol;g.lineWidth=10;g.strokeStyle='#000';
+   const lines=wrapT(g,shown,W-100),lh=80,y0=H/2-lines.length*lh/2+dy;lines.forEach((l,i)=>{g.strokeText(l,W/2,y0+i*lh+lh/2);g.fillText(l,W/2,y0+i*lh+lh/2)});g.globalAlpha=1}
+  if(t>=dur){res();return}requestAnimationFrame(frame)};frame()});
+ if(a)a.pause();if(mr){mr.stop();await done}if(ctx)ctx.close();
+ return rec?new Blob(ch,{type:mr.mimeType||'video/webm'}):true}
+$('t2vbtn').onclick=()=>{if(needSub('Text and image to video'))return;$('t2v').showModal()};
+$('ttxt').oninput=()=>{const n=$('ttxt').value.trim().split(/\s+/).filter(Boolean).length;$('twc').textContent=n+' words'};
+$('tprev').onclick=async()=>{$('tprev').disabled=true;try{await runT2V(false)}finally{$('tprev').disabled=false}};
+$('tmake').onclick=async()=>{$('tmake').disabled=true;$('tst').textContent='Creating. Keep this tab open.';
+ try{const b=await runT2V(true);if(b){$('t2v').close();openEditor({id:Date.now(),blob:b,caption:$('ttxt').value.trim().slice(0,40)||'Animation',category:'Entertainment',hashtags:[],public:false})}}
+ catch(e){console.error(e);say('Could not create the video.')}finally{$('tmake').disabled=false;$('tst').textContent=''}};
+/* ---- in-app support chat (Firestore) ---- */
+var chatUnsub=null,supUnsub=null;
+function watchSupport(u){if(supUnsub)supUnsub();supUnsub=db.collection('support').doc(u.uid).onSnapshot(d=>{$('supbtn').textContent=d.exists&&d.data().unreadUser?'Message support (new reply)':'Message support'},()=>{})}
+function openChat(){if(!user)return askSignIn();const ref=db.collection('support').doc(user.uid);$('chat').showModal();
+ if(chatUnsub)chatUnsub();chatUnsub=ref.collection('msgs').orderBy('at').onSnapshot(s=>{$('cm').innerHTML=s.empty?'<div class="m sys">Hello! Tell us about your account, a payment, a problem or an idea. We answer right here.</div>':s.docs.map(d=>{const m=d.data();return '<div class="m '+(m.from==="admin"?"them":"me")+'">'+esc(m.text)+'</div>'}).join('');$('cm').scrollTop=1e9},()=>{});
+ ref.set({unreadUser:false},{merge:true}).catch(()=>{})}
+$('chat').onclose=()=>{if(chatUnsub){chatUnsub();chatUnsub=null}};
+$('cs').onclick=async()=>{const t=$('ct').value.trim();if(!t||!user)return;const ref=db.collection('support').doc(user.uid),b=db.batch();
+ b.set(ref.collection('msgs').doc(),{from:'user',text:t.slice(0,1000),at:Date.now()});b.set(ref,{email:user.email,last:t.slice(0,70),lastAt:Date.now(),unreadAdmin:true},{merge:true});
+ try{await b.commit();$('ct').value='';$('ct').style.height='auto'}catch(e){say('Could not send. Check that the Firestore rules are published.')}};
+$('ct').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(hover:hover)').matches){e.preventDefault();$('cs').click()}});
+$('supbtn').onclick=openChat;$('msgus').onclick=()=>{$('paywall').close();openChat()};
+$('guidebtn').onclick=()=>$('guide').showModal();
+/* ---- voice studio ---- */
+function Jungle(ctx){const sr=ctx.sampleRate,bT=.1,fT=.05,l1=Math.round(bT*sr),fl=Math.round(fT*sr);
+ const delBuf=up=>{const b=ctx.createBuffer(1,l1,sr),p=b.getChannelData(0);for(let i=0;i<l1;i++)p[i]=up?(l1-i)/l1:i/l1;return b};
+ const fadeBuf=()=>{const b=ctx.createBuffer(1,l1,sr),p=b.getChannelData(0);for(let i=0;i<l1;i++)p[i]=i<fl?Math.sqrt(i/fl):Math.sqrt(Math.max(0,1-(i-(l1-fl))/fl));return b};
+ const src=buf=>{const n=ctx.createBufferSource();n.buffer=buf;n.loop=true;return n},gn=()=>ctx.createGain();
+ const input=gn(),output=gn(),dn=delBuf(false),up=delBuf(true),fb=fadeBuf();
+ const m1=src(dn),m2=src(dn),m3=src(up),m4=src(up),f1=src(fb),f2=src(fb),g1=gn(),g2=gn(),g3=gn(),g4=gn(),mg1=gn(),mg2=gn(),x1=gn(),x2=gn(),d1=ctx.createDelay(),d2=ctx.createDelay();
+ m1.connect(g1);m2.connect(g2);m3.connect(g3);m4.connect(g4);g1.connect(mg1);g2.connect(mg2);g3.connect(mg1);g4.connect(mg2);mg1.connect(d1.delayTime);mg2.connect(d2.delayTime);
+ x1.gain.value=0;x2.gain.value=0;f1.connect(x1.gain);f2.connect(x2.gain);input.connect(d1);input.connect(d2);d1.connect(x1);d2.connect(x2);x1.connect(output);x2.connect(output);
+ const t=ctx.currentTime+.05,t2=t+bT-fT;m1.start(t);m2.start(t2);m3.start(t);m4.start(t2);f1.start(t);f2.start(t2);
+ this.input=input;this.output=output;
+ this.setPitch=semi=>{const r=Math.pow(2,semi/12),upw=r>1,m=upw?2*(r-1):2*(1-r);g1.gain.value=g2.gain.value=upw?0:1;g3.gain.value=g4.gain.value=upw?1:0;mg1.gain.value=mg2.gain.value=.5*.1*m}}
+function impulse(ctx,secs){const sr=ctx.sampleRate,l=Math.round(sr*secs),b=ctx.createBuffer(2,l,sr);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<l;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/l,2.5)}return b}
+function buildFx(ctx,src,o){let n=src;
+ if(o.pitch){const j=new Jungle(ctx);j.setPitch(o.pitch);n.connect(j.input);n=j.output}
+ if(o.robot){const g=ctx.createGain(),osc=ctx.createOscillator();g.gain.value=0;osc.frequency.value=55;osc.connect(g.gain);osc.start();n.connect(g);n=g}
+ if(o.phone){const hp=ctx.createBiquadFilter(),lp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=400;lp.type='lowpass';lp.frequency.value=3400;n.connect(hp);hp.connect(lp);n=lp}
+ if(o.muffle){const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=700;n.connect(lp);n=lp}
+ if(o.bass){const f=ctx.createBiquadFilter();f.type='lowshelf';f.frequency.value=200;f.gain.value=o.bass;n.connect(f);n=f}
+ if(o.treble){const f=ctx.createBiquadFilter();f.type='highshelf';f.frequency.value=3500;f.gain.value=o.treble;n.connect(f);n=f}
+ const out=ctx.createGain();n.connect(out);
+ if(o.echo>0){const d=ctx.createDelay(2),fb=ctx.createGain(),w=ctx.createGain();d.delayTime.value=.28;fb.gain.value=.4;w.gain.value=o.echo/100;n.connect(d);d.connect(fb);fb.connect(d);d.connect(w);w.connect(out)}
+ if(o.reverb>0){const cv=ctx.createConvolver(),w=ctx.createGain();cv.buffer=impulse(ctx,2.2);w.gain.value=o.reverb/100;n.connect(cv);cv.connect(w);w.connect(out)}
+ const vol=ctx.createGain();vol.gain.value=o.vol/100;out.connect(vol);return vol}
+function wavBlob(buf){const ch=buf.numberOfChannels,len=buf.length,sr=buf.sampleRate,v=new DataView(new ArrayBuffer(44+len*ch*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+len*ch*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,ch,true);v.setUint32(24,sr,true);v.setUint32(28,sr*ch*2,true);v.setUint16(32,ch*2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,len*ch*2,true);
+ const d=[];for(let c=0;c<ch;c++)d.push(buf.getChannelData(c));let o=44;for(let i=0;i<len;i++)for(let c=0;c<ch;c++){const x=Math.max(-1,Math.min(1,d[c][i]));v.setInt16(o,x<0?x*32768:x*32767,true);o+=2}
+ return new Blob([v],{type:'audio/wav'})}
+const VP={orig:[0,0,0,0,0,0,0,0],deep:[-5,0,0,0,0,3,0,0],chip:[7,0,0,0,0,0,2,0],robot:[0,1,0,0,0,0,0,0],phone:[0,0,1,0,0,0,0,0],echo:[0,0,0,45,0,0,0,0],cath:[0,0,0,0,60,0,0,0],alien:[4,1,0,0,25,0,0,0],bass:[0,0,0,0,0,10,0,0],giant:[-9,0,0,10,30,6,0,0],child:[6,0,0,0,0,0,3,0],helium:[10,0,0,0,0,0,4,0],radio:[0,0,1,0,0,2,0,0],water:[0,0,0,0,25,0,0,1],ghost:[-2,0,0,55,50,0,0,0],stadium:[0,0,0,30,70,2,2,0]};
+$('vspre').onchange=()=>{const p=VP[$('vspre').value];$('vspitch').value=p[0];$('vsp').textContent=p[0];$('vsrobot').checked=!!p[1];$('vsphone').checked=!!p[2];$('vsecho').value=p[3];$('vsrev').value=p[4];$('vsbass').value=p[5];$('vstreb').value=p[6];$('vsmuf').checked=!!p[7]};
+var vsBlob=null,vsDur=0;
+$('vsbtn').onclick=()=>$('vstudio').showModal();
+$('vsgo').onclick=async()=>{const f=$('vsf').files[0];if(!f)return say('Choose a song or recording first.');
+ $('vsgo').disabled=true;$('vsdl').hidden=true;$('vsst').textContent='Processing...';
+ try{const AC=window.AudioContext||window.webkitAudioContext,ac=new AC(),buf=await ac.decodeAudioData(await f.arrayBuffer());ac.close();
+  const s0=Math.min(Math.max(0,+$('vs0').value||0),buf.duration-.1),end=Math.min(+$('vs1').value||buf.duration,buf.duration),dur=Math.max(.1,end-s0),sr=buf.sampleRate;
+  const oc=new OfflineAudioContext(2,Math.ceil((dur+2)*sr),sr),src=oc.createBufferSource();src.buffer=buf;
+  buildFx(oc,src,{pitch:+$('vspitch').value,robot:$('vsrobot').checked,phone:$('vsphone').checked,echo:+$('vsecho').value,reverb:+$('vsrev').value,vol:+$('vsvol').value,bass:+$('vsbass').value,treble:+$('vstreb').value,muffle:$('vsmuf').checked}).connect(oc.destination);
+  vsDur=dur;src.start(0,s0,dur);const out=await oc.startRendering();vsBlob=wavBlob(out);$('vsa').src=URL.createObjectURL(vsBlob);$('vsa').play().catch(()=>{});$('vsdl').hidden=false;$('vsst').textContent='Preview ready. Change the settings and apply again any time.'}
+ catch(e){console.error(e);$('vsst').textContent='';say('Could not process this file. Try another audio file.')}finally{$('vsgo').disabled=false}};
+$('vsdl').onclick=async()=>{if(!vsBlob)return;
+ if(!premium&&vsDur>30)return subMsg('Downloads longer than 30 seconds need a paid plan. You can still preview the whole result.');
+ const a=document.createElement('a');a.href=URL.createObjectURL(vsBlob);a.download='voice-studio.wav';a.click()};
+$('vsai').onclick=async()=>{if(needAi('AI voice change'))return;const f=$('vsf').files[0],v=$('vsv').files[0];if(!f||!v)return say('Add a song and a voice sample first.');if(!CONFIG.aiApi)return say('AI voice change is not switched on yet.');
+ $('vsst').textContent='Processing on the server...';
+ try{const fd=new FormData();fd.append('song',f);fd.append('voice',v);const j=await (await fetch(CONFIG.aiApi+'/songvoice',{method:'POST',body:fd})).json();vsBlob=await (await fetch(j.url)).blob();$('vsa').src=URL.createObjectURL(vsBlob);$('vsdl').hidden=false;$('vsst').textContent='Done. Preview it above.'}
+ catch(e){$('vsst').textContent='';say('Could not complete the AI voice change.')}};
+/* ---- hashtag and words studio ---- */
+const BROADW=new Set(BROAD.map(x=>x.slice(1)));
+const EXTRA={4:'phone camera laptop software internet device robot app',5:'game match team player football soccer goal',6:'movie film show music celebrity comedy dance',7:'life home routine morning style daily',8:'doctor workout gym diet healthy meal sleep',9:'space physics chemistry lab study',10:'school class learn lesson teacher exam',11:'green planet earth recycle weather',12:'trip beach hotel flight tour holiday vacation',13:'car drive engine bike motor',19:'pizza dinner recipe cooking meal farm crops chicken',20:'house apartment rent land',21:'dress makeup outfit hair skincare',22:'gaming stream console player level',23:'trend meme influencer follow'};
+const SHORTSTOP=new Set(['and','the','for','you','with','are','not','but','all','any','can','get','new']);
+function catTags(text){const ws=(text.toLowerCase().match(/[a-z]{3,}/g)||[]).filter(w=>!STOP.has(w)&&!SHORTSTOP.has(w));let best=-1,bs=0;
+ ADV.forEach((a,i)=>{const vocab=(CATS[i].toLowerCase().replace(/[^a-z ]/g,' ')+' '+a[1].replace(/#/g,'')+' '+(EXTRA[i]||'')).split(/\s+/).filter(Boolean);let sc=0;
+  ws.forEach(w=>{if(vocab.some(v=>v===w||(w.length>3&&v.length>3&&(v.startsWith(w)||w.startsWith(v)))))sc++});if(sc>bs){bs=sc;best=i}});
+ return best>=0?ADV[best][1].split(' '):[]}
+$('htcaps').innerHTML=[1,2,3,4].map(i=>'<label>Caption '+i+'</label><textarea id="htc'+i+'" class="grow" rows="3" maxlength="500" placeholder="Write a sentence or two. The box grows as you type."></textarea><div id="htt'+i+'"></div>').join('');
+const copyTxt=t=>navigator.clipboard.writeText(t).then(()=>{},()=>{});
+function htRender(i){const t=$('htc'+i).value,box=$('htt'+i);if(!t.trim()){box.innerHTML='';return}
+ const tags=[...new Set([...kw(t),...catTags(t),BROAD[(i-1)*2],BROAD[(i-1)*2+1]])].map(x=>x.replace(/^#/,''));
+ box.innerHTML=tags.map(x=>'<button type="button" class="btn alt" style="margin:0 6px 6px 0;padding:4px 10px">'+esc(x)+'</button>').join('');
+ box.querySelectorAll('button').forEach(b=>b.onclick=()=>copyTxt(b.textContent))}
+[1,2,3,4].forEach(i=>$('htc'+i).oninput=()=>htRender(i));
+const htAll=()=>[...new Set([1,2,3,4].flatMap(i=>[...$('htt'+i).querySelectorAll('button.alt')].map(b=>b.textContent)))];
+const PH=['Fresh {a} vibes','{a} meets {b}','All about {a}','Daily {a}','{a} + {b}','Level up your {a}','Pure {a}','Why {a} matters','Your {a} moment','{a}, {b} and more','Made for {a} lovers','Next level {a}'];
+const SN=['Today we dive into {a} and {b}.','If you love {a}, you will enjoy this look at {b}.','Follow for more {a} and {c} every day.','This is what {a} looks like when it meets {b}.','Small steps in {a} can change your whole {b} game.','Save this for when you need ideas on {a} and {c}.','Tell us your favorite thing about {a} in the comments.','{a} and {b} together? Yes, and it works.'];
+const pick=(arr,n)=>{const a=[...arr];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)};
+const fillT=(t,w)=>{const [a,b,c]=pick(w,3),r=t.replace('{a}',a).replace('{b}',b||a).replace('{c}',c||a);return r[0].toUpperCase()+r.slice(1)};
+var htLines=[];
+$('htgen').onclick=async()=>{if(!user)return askSignIn();const tags=htAll();if(!tags.length)return say('Type at least one caption first.');
+ if(!pro)return needPro('The hashtag and words studio is part of the Pro plan.');
+ let w=tags.filter(x=>!BROADW.has(x));if(w.length<2)w=[...tags];
+ const ok=t=>w.length>=3||(!/\{c\}/.test(t)&&(w.length>=2||!/\{b\}/.test(t))),ph=pick(PH.filter(ok),8).map(t=>fillT(t,w)),sn=pick(SN.filter(ok),4).map(t=>fillT(t,w));htLines=[...ph,...sn];storeGo('words','4 captions',[1,2,3,4].map(i=>$('htc'+i).value).concat(ph,sn),tags);
+ const row=(t,k)=>'<p style="margin:6px 0"><span data-k="'+k+'" style="cursor:pointer">'+esc(t)+'</span></p>';
+ $('htout').innerHTML='<h4>Short words</h4>'+ph.map((t,k)=>row(t,k)).join('')+'<h4>A few sentences</h4>'+sn.map((t,k)=>row(t,k+ph.length)).join('')+'<p class="tag">Tap a line to copy it. Tap the button again for new ideas.</p>'};
+$('htout').onclick=e=>{const k=e.target.dataset.k;if(k!==undefined)copyTxt(htLines[+k])};
+$('htall').onclick=()=>{const a=htAll();if(!a.length)return say('Type at least one caption first.');copyTxt(a.join(' '));say('All hashtags copied.')};
+$('htbtn').onclick=()=>{if(!user)return askSignIn();if(!pro)return needPro('The hashtag and words studio is part of the Pro plan.');$('httrial').textContent='Pro plan active: unlimited use.';$('htdlg').showModal()};
+/* ---- image editor ---- */
+var imgEl=null,imgRot=0,imgFlip=false;
+function drawImgEd(){const c=$('iec'),g=c.getContext('2d');if(!imgEl){g.clearRect(0,0,c.width,c.height);return}
+ const ar=$('iear').value,sw=imgRot%180?imgEl.height:imgEl.width,sh=imgRot%180?imgEl.width:imgEl.height,pr=ar==='orig'?null:ar.split(':').map(Number);
+ const W=1080,H=pr?Math.round(W*pr[1]/pr[0]):Math.round(W*sh/sw);c.width=W;c.height=H;
+ g.fillStyle='#000';g.fillRect(0,0,W,H);g.save();g.filter=($('iepre').value+' brightness('+$('iebri').value+'%) contrast('+$('iecon').value+'%) saturate('+$('iesat').value+'%)').trim();
+ g.translate(W/2,H/2);g.rotate(imgRot*Math.PI/180);if(imgFlip)g.scale(-1,1);const k=Math.max(W/sw,H/sh);g.drawImage(imgEl,-imgEl.width*k/2,-imgEl.height*k/2,imgEl.width*k,imgEl.height*k);g.restore();
+ if($('iehide').checked){g.save();g.beginPath();g.rect($('iehx').value/100*W,$('iehy').value/100*H,$('iehw').value/100*W,$('iehh').value/100*H);g.clip();g.filter='blur('+Math.round(W/40)+'px)';g.drawImage(c,0,0);g.restore()}
+ const em=$('ieemo').value;if(em){g.font='150px serif';g.textBaseline='top';g.textAlign='left';const p=$('ieepos').value;g.fillText(em,p[1]==='r'?W-190:40,p[0]==='b'?H-190:40)}
+ const t=$('ietxt').value;if(t){g.font='bold '+$('iets').value+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=Math.max(6,$('iets').value/8);g.strokeStyle='#000';g.fillStyle=$('ietc').value;const pp=$('ietp').value,y=pp==='t'?H*.12:pp==='m'?H/2:H*.88;g.strokeText(t,W/2,y,W-80);g.fillText(t,W/2,y,W-80)}if(!premium)wm(g,W,H)}
+document.querySelectorAll('#imgdlg input,#imgdlg select').forEach(el=>{if(el.id!=='ief')el.oninput=drawImgEd});
+$('ief').onchange=e=>{const f=e.target.files[0];if(!f)return;const im=new Image();im.onload=()=>{imgEl=im;imgRot=0;imgFlip=false;drawImgEd()};im.src=URL.createObjectURL(f)};
+$('ierot').onclick=()=>{imgRot=(imgRot+90)%360;drawImgEd()};$('ieflip').onclick=()=>{imgFlip=!imgFlip;drawImgEd()};
+$('iedl').onclick=async()=>{if(!imgEl)return say('Open a picture first.');
+  $('iec').toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='image.png';a.click()},'image/png')};
+$('iebtn').onclick=()=>$('imgdlg').showModal();
+/* ---- tiers, admin prices, watermark, templates ---- */
+async function loadPricing(){try{const d=await db.collection('config').doc('pricing').get();if(d.exists){const c=d.data();PLANS.forEach(p=>{if(+c[p.tier]>0)p.price=+c[p.tier]});if(c.freeTags!==undefined&&c.freeTags!==''&&!isNaN(+c.freeTags))PRC.freeTags=+c.freeTags;TEST=c.testMode===undefined?true:c.testMode===true}}catch(e){console.error('pricing',e)}setTier(realPrem,realUntil,realAi);afterTier()}
+function setTier(prem,until,aiU){realPrem=!!prem;realUntil=until||0;realAi=aiU||0;proUntilMs=realUntil;pro=proUntilMs>Date.now();aiUntilMs=realAi;ai=aiUntilMs>Date.now();premium=realPrem||pro;
+ if(TEST){premium=true;pro=true;ai=true;proUntilMs=Math.max(proUntilMs,Date.now()+30*864e5)}
+ const b=$('testbadge');if(b)b.hidden=!TEST}
+async function loadTier(){if(!user||!db)return;try{const s=await db.collection('subscribers').doc(user.email.toLowerCase()).get(),d=s.exists?s.data():{};setTier(!!(d.paid&&(d.paidUntil||0)>Date.now()),d.proUntil||0,d.aiUntil||0)}catch(e){}}
+function proOK(){return pro}
+function buildPlans(){const nm={plus:'Plus: $%p per month',pro:'Pro: $%p every 3 months',ai:'Go AI: $%p per year'};
+ $('pplan').innerHTML=PLANS.map(p=>'<option value="'+p.tier+':'+p.months+'">'+nm[p.tier].replace('%p',p.price)+'</option>').join('');
+ const ops=[...$('pplan').options],want=payPref?ops.find(o=>o.value.startsWith(payPref+':')):ops[0];if(want)$('pplan').value=want.value;payPref=null}
+var tierUnsub=null;
+function watchTier(u){if(tierUnsub){tierUnsub();tierUnsub=null}if(!u||!db)return;
+ tierUnsub=db.collection('subscribers').doc(u.email.toLowerCase()).onSnapshot(sn=>{const d=sn.exists?sn.data():{};setTier(!!(d.paid&&(d.paidUntil||0)>Date.now()),d.proUntil||0,d.aiUntil||0);if(realPrem){$('banner').innerHTML='';$('wbanner').innerHTML=''}afterTier()},()=>{})}
+async function cnt(k){let n=+(JSON.parse(localStorage.counts||'{}')[k]||0);if(user&&db){try{const d=await db.collection('users').doc(user.uid).collection('usage').doc('counts').get();if(d.exists)n=Math.max(n,+d.data()[k]||0)}catch(e){}}return n}
+async function bump(k){const c=JSON.parse(localStorage.counts||'{}');c[k]=(+c[k]||0)+1;localStorage.counts=JSON.stringify(c);if(user&&db)try{await db.collection('users').doc(user.uid).collection('usage').doc('counts').set({[k]:firebase.firestore.FieldValue.increment(1)},{merge:true})}catch(e){}}
+const today=()=>new Date().toISOString().slice(0,10).replace(/-/g,'');
+const month=()=>today().slice(0,6);
+async function linkStatus(){if(!$('linkq'))return;const lim=pro?15:premium?10:3,u=user?await cnt('links_'+user.uid+'_'+month()):0;$('linkq').textContent='Links posted this month: '+u+' of '+lim+(pro?'':premium?' (Pro allows 15)':' (Plus allows 10, Pro 15)')}
+function needAi(w){if(ai)return false;payPref='ai';subMsg(w+' is part of the Go AI plan.');return true}
+function needPro(t){payPref='pro';subMsg(t)}
+function wm(g,W,H){const s=Math.max(10,Math.round(Math.min(W,H)*.035));g.save();g.filter='none';g.globalAlpha=.85;g.font='bold '+s+'px system-ui';g.textAlign='right';g.textBaseline='bottom';g.lineWidth=Math.max(2,s/8);g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText('AI AppAdvice',W-s,H-s);g.fillText('AI AppAdvice',W-s,H-s);g.restore()}
+function afterTier(){renderAvChips();sugs('cat','tags','ssug');sugs('lcat','ltags','lsug');[1,2,3,4].forEach(htRender);drawImgEd()}
+const TPL={vivid:['saturate(1.4) contrast(1.1)',105,110,130,'9:16','cover'],cine:['sepia(.25) saturate(1.2)',95,115,90,'16:9','cover'],retro:['sepia(.5) contrast(.9) brightness(1.1)',105,95,85,'4:5','cover'],mono:['grayscale(1)',100,115,0,'1:1','cover'],warm:['sepia(.25) saturate(1.2)',108,100,115,'9:16','cover'],cool:['hue-rotate(15deg) saturate(1.1)',100,105,110,'9:16','cover'],
+ neon:['saturate(1.8) contrast(1.2) hue-rotate(-10deg)',95,125,170,'9:16','cover'],y2k:['saturate(1.5) brightness(1.1) hue-rotate(10deg)',110,105,150,'9:16','cover'],film:['sepia(.35) contrast(1.1) brightness(.95)',95,110,80,'4:5','cover'],pastel:['saturate(.8) brightness(1.15)',115,90,80,'9:16','cover'],noir:['grayscale(1) contrast(1.4)',95,140,0,'16:9','cover'],sunset:['sepia(.45) saturate(1.5) hue-rotate(-15deg)',105,105,140,'9:16','cover'],hype:['contrast(1.3) saturate(1.4)',100,130,140,'9:16','cover']};
+$('xtpl').onchange=()=>{const t=TPL[$('xtpl').value];if(!t)return;$('xpre').value='';window.xcf=t[0];$('xbri').value=t[1];$('xcon').value=t[2];$('xsat').value=t[3];$('xar').value=t[4];$('xfit').value=t[5];prevFx()};
+$('xpre').addEventListener('change',()=>{window.xcf=''});
+$('avbtn').addEventListener('click',()=>renderAvChips());
+/* ---- sponsored ads (Pro) ---- */
+async function loadSponsors(){try{const q=await db.collection('ads').where('until','>',Date.now()).limit(60).get();SPON=q.docs.map(d=>({id:d.id,...d.data()})).filter(a=>!a.paused&&/^https:\/\//.test(a.url||''))}catch(e){console.error('ads list',e)}}
+function pickSpon(el){const cat=(el.dataset.cat||'').toLowerCase(),txt=((el.dataset.tags||'')+' '+($('q').value||'')+' '+cat).toLowerCase();let best=[],bs=-1e9;
+ SPON.forEach(a=>{let sc=0;if(a.category&&a.category!=='Any'&&a.category.toLowerCase()===cat)sc+=2;
+  String(a.keywords||'').toLowerCase().split(',').map(x=>x.trim()).filter(Boolean).forEach(k=>{if(txt.includes(k))sc+=3});sc-=(sponShown[a.id]||0)*.5;
+  if(sc>bs){bs=sc;best=[a]}else if(sc===bs)best.push(a)});
+ const a=best[Math.random()*best.length|0];if(a)sponShown[a.id]=(sponShown[a.id]||0)+1;return a}
+function sponsorSlot(el){const ad=pickSpon(el);if(!ad){el.remove();return}
+ el.style.cssText='display:flex;align-items:center;justify-content:center;background:var(--panel);color:var(--ink)';
+ let media='';if(ad.image&&/^https:\/\//.test(ad.image))media='<img src="'+esc(ad.image)+'" alt="" referrerpolicy="no-referrer" style="max-width:100%;max-height:34vh;border-radius:10px;margin:10px 0">';
+ else if(ad.video){const p=parseLink(ad.video);if(p)media='<iframe data-src="'+esc(p.embed.replace('autoplay=1','autoplay=0'))+'" style="width:100%;height:34vh;border:0;border-radius:10px;margin:10px 0" allow="encrypted-media" allowfullscreen></iframe>'}
+ el.innerHTML='<div style="max-width:420px;width:100%;padding:20px;text-align:left"><span class="tag">Sponsored</span><h2 style="margin:6px 0">'+esc(ad.headline||'')+'</h2>'+media+'<p>'+esc(ad.body||'')+'</p><a class="btn" href="'+esc(ad.url)+'" target="_blank" rel="noopener sponsored" style="display:inline-block;text-decoration:none">'+esc(ad.cta||'Learn more')+'</a></div>'}
+$('adc').innerHTML='<option>Any</option>'+CATS.map(c=>'<option>'+c+'</option>').join('');
+var ADINFO=[];
+async function loadAdInfo(){try{const d=await db.collection('config').doc('adinfo').get();if(d.exists){const c=d.data();ADINFO=[1,2,3,4,5,6].map(i=>String(c['b'+i]||''))}}catch(e){}}
+function renderAdInfo(){const it=ADINFO.map((t,i)=>t.trim()?'<div style="border:1px solid var(--mute);border-radius:10px;padding:10px;white-space:pre-wrap"><b>'+(i+1)+'.</b> '+esc(t)+'</div>':'').join('');
+ $('adinfo').innerHTML=it?'<h4 style="margin:10px 0 6px">Read before you advertise</h4><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px">'+it+'</div>':''}
+$('adbtn').onclick=()=>{if(!user)return askSignIn();if(!pro)return needPro('Advertising is part of the Pro plan.');$('adst').textContent='';renderAdInfo();$('addlg').showModal();loadMyAds()};
+$('adsave').onclick=async()=>{const h=$('adh').value.trim(),b=$('adb').value.trim(),u=$('adu').value.trim(),im=$('adi').value.trim(),vd=$('adv').value.trim();
+ if(!h||!b)return say('Add a headline and a description.');if(!/^https:\/\//.test(u))return say('The link must start with https://');
+ if(im&&!/^https:\/\//.test(im))return say('The image link must start with https://');if(vd&&!parseLink(vd))return say(linkProblem(vd)||'That video link is not supported.');
+ if(proUntilMs<=Date.now())return needPro('Your Pro plan has ended.');
+ try{await db.collection('ads').add({owner:user.uid,headline:h,body:b,url:u,image:im,video:vd,category:$('adc').value,keywords:$('adk').value,cta:$('adt').value.trim()||'Learn more',until:proUntilMs,paused:false,at:Date.now()});
+  storeGo('ad',h,[h,b],$('adk').value.split(',').map(x=>x.trim()).filter(Boolean));['adh','adb','adu','adi','adv','adk','adt'].forEach(i=>$(i).value='');$('adst').textContent='Your ad is live and runs while your Pro plan is active.';loadMyAds();loadSponsors()}
+ catch(e){console.error(e);say('Could not publish the ad ('+(e.code||e.message)+'). Check that the Firestore rules are published.')}};
+async function loadMyAds(){if(!user||!db)return;try{const q=await db.collection('ads').where('owner','==',user.uid).get();$('myads').innerHTML=q.empty?'<p class="tag">No ads yet.</p>':'';
+ q.docs.forEach(d=>{const a=d.data();if(a.until<proUntilMs)d.ref.update({until:proUntilMs}).catch(()=>{});const p=document.createElement('p');
+  p.innerHTML='<b>'+esc(a.headline)+'</b> ('+(a.until>Date.now()||proUntilMs>Date.now()?(a.paused?'paused':'running'):'ended')+') ';
+  const t=document.createElement('button');t.className='btn alt';t.textContent=a.paused?'Resume':'Pause';t.onclick=async()=>{await d.ref.update({paused:!a.paused});loadMyAds();loadSponsors()};
+  const x=document.createElement('button');x.className='btn alt';x.textContent='Delete';x.onclick=async()=>{await d.ref.delete();loadMyAds();loadSponsors()};p.append(t,' ',x);$('myads').appendChild(p)})}catch(e){}}
+/* ---- Go AI ---- */
+document.querySelectorAll('.goai').forEach(c=>{c.checked=GOAI;c.onchange=()=>{if(c.checked&&needAi('Go AI')){c.checked=false;return}GOAI=c.checked;localStorage.goai=GOAI?'1':'0';document.querySelectorAll('.goai').forEach(x=>x.checked=GOAI)}});
+async function storeGo(source,title,list,tags){if(!GOAI||!ai||!user||!db)return;const st=list.map(t=>String(t||'').trim()).filter(Boolean).slice(0,24);if(!st.length)return;
+ try{const b=db.batch(),col=db.collection('users').doc(user.uid).collection('goai');st.forEach(t=>b.set(col.doc(),{source,title:String(title||'').slice(0,200),text:t.slice(0,600),hashtags:(tags||[]).slice(0,30),para:null,at:Date.now()}));await b.commit()}catch(e){console.error('goai store',e)}}
+async function paraApi(texts){const tok=await firebase.auth().currentUser.getIdToken();const r=await fetch('/api/paraphrase',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({texts})});return r.json()}
+$('gobtn').onclick=async()=>{if(!user)return askSignIn();if(needAi('Go AI notes'))return;$('godlg').showModal();$('gost').textContent='Loading...';
+ try{const col=db.collection('users').doc(user.uid).collection('goai'),q=await col.orderBy('at','desc').limit(60).get(),todo=q.docs.filter(d=>d.data().para==null).slice(0,20);
+  if(todo.length){$('gost').textContent='Paraphrasing '+todo.length+' items...';const r=await paraApi(todo.map(d=>d.data().text));
+   if(r.error==='not_configured')$('gost').textContent='Go AI needs an AI key on the server. See the README.';else if(r.error)$('gost').textContent=r.error;
+   else{await Promise.all(todo.map((d,i)=>d.ref.update({para:r.texts[i]})));$('gost').textContent=''}}
+  else $('gost').textContent='';
+  const q2=await col.orderBy('at','desc').limit(60).get();$('golist').innerHTML=q2.empty?'<p class="tag">Nothing stored yet. Switch Go AI on in the link, advert, studio or save screens.</p>':'';
+  q2.docs.forEach(d=>{const v=d.data(),p=document.createElement('div');p.style.cssText='border-top:1px solid var(--bg);padding:8px 0';
+   p.innerHTML='<span class="tag">'+esc(v.source)+(v.title?' - '+esc(v.title):'')+'</span><p style="margin:4px 0"><b>Original:</b> '+esc(v.text)+'</p><p style="margin:4px 0"><b>Paraphrased:</b> '+(v.para?esc(v.para):'<i>pending</i>')+'</p>'+(v.hashtags&&v.hashtags.length?'<p class="tag" style="margin:4px 0">'+esc(v.hashtags.join(' '))+'</p>':'');
+   if(v.para){const b=document.createElement('button');b.className='btn alt';b.textContent='Copy paraphrase';b.onclick=()=>copyTxt(v.para);p.appendChild(b)}$('golist').appendChild(p)})}
+ catch(e){console.error(e);$('gost').textContent='Could not load. Check that the Firestore rules are published.'}};
+/* ---- images to video ---- */
+async function runSlides(rec){const files=[...$('slf').files];if(!files.length){say('Choose at least one picture.');return null}
+ const imgs=await Promise.all(files.slice(0,30).map(f=>imgOf(f))),sec=Math.min(15,Math.max(1,+$('sls').value||3)),tr=$('slt').value,txt=$('slx').value.trim(),aud=$('sla2').files[0];
+ const [aw,ah]=$('sla').value.split(':').map(Number),W=aw<=ah?720:1280,H=aw<=ah?Math.round(720*ah/aw):720,c=$('slc');c.width=W;c.height=H;const g=c.getContext('2d'),total=imgs.length*sec,TD=Math.min(.8,sec/3);
+ let ctx=null,a=null,dest=null;
+ if(aud){ctx=new (window.AudioContext||window.webkitAudioContext)();a=new Audio(URL.createObjectURL(aud));const gn=ctx.createGain();gn.gain.value=$('slv').value/100;ctx.createMediaElementSource(a).connect(gn);dest=ctx.createMediaStreamDestination();gn.connect(dest);if(!rec)gn.connect(ctx.destination);await ctx.resume()}
+ let mr=null,ch=[],done=null;const mt=pickMime();
+ if(rec){mr=new MediaRecorder(new MediaStream([...c.captureStream(30).getVideoTracks(),...(dest?dest.stream.getAudioTracks():[])]),mt?{mimeType:mt}:undefined);mr.ondataavailable=e=>e.data.size&&ch.push(e.data);done=new Promise(r=>mr.onstop=r);mr.start(1000)}
+ if(a)a.play();const t0=performance.now();
+ const draw=(im,al,dx,sc)=>{const k=Math.max(W/im.width,H/im.height)*sc;g.globalAlpha=al;g.drawImage(im,W/2-im.width*k/2+dx,H/2-im.height*k/2,im.width*k,im.height*k)};
+ await new Promise(res=>{const frame=()=>{const t=(performance.now()-t0)/1000,i=Math.min(imgs.length-1,Math.floor(t/sec)),lt=t-i*sec;
+  g.globalAlpha=1;g.fillStyle='#000';g.fillRect(0,0,W,H);
+  if(i>0&&lt<TD&&tr!=='cut'){const p=lt/TD,pv=imgs[i-1];
+   if(tr==='fade'){draw(pv,1,0,1.06);draw(imgs[i],p,0,1)}else if(tr==='slide'){draw(pv,1,-W*p,1.06);draw(imgs[i],1,W*(1-p),1)}else{draw(pv,1-p,0,1.06+p*.2);draw(imgs[i],p,0,1)}}
+  else draw(imgs[i],1,0,1+.06*(lt/sec));
+  g.globalAlpha=1;if(txt){const S=Math.min(W,H)/720;g.font='bold '+Math.round(48*S)+'px system-ui';g.textAlign='center';g.textBaseline='middle';g.lineWidth=8*S;g.strokeStyle='#000';g.fillStyle='#fff';g.strokeText(txt,W/2,H*.86,W-60*S);g.fillText(txt,W/2,H*.86,W-60*S)}
+  if(t>=total){res();return}requestAnimationFrame(frame)};frame()});
+ if(a)a.pause();if(mr){mr.stop();await done}if(ctx)ctx.close();
+ return rec?new Blob(ch,{type:(mr&&mr.mimeType)||mt||'video/webm'}):true}
+$('slbtn').onclick=()=>$('sldlg').showModal();
+$('slprev').onclick=async()=>{$('slprev').disabled=true;$('slmake').disabled=true;try{await runSlides(false)}finally{$('slprev').disabled=false;$('slmake').disabled=false}};
+$('slmake').onclick=async()=>{$('slmake').disabled=true;$('slprev').disabled=true;$('slst').textContent='Creating. Keep this tab open.';
+ try{const b=await runSlides(true);if(b&&b.size){$('sldlg').close();openEditor({id:Date.now(),blob:b,caption:'Slideshow',category:'Entertainment',hashtags:[],public:false})}}
+ catch(e){console.error(e);say('Could not create the video.')}finally{$('slmake').disabled=false;$('slprev').disabled=false;$('slst').textContent=''}};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.classList&&t.classList.contains('grow')){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,420)+'px'}});
+var camHelp=false;
+const ALT='<button type="button" class="btn alt" data-go="t2vbtn">Text to video</button><button type="button" class="btn alt" data-go="slbtn">Images to video</button><button type="button" class="btn alt" data-go="avbtn">Avatar studio</button><button type="button" class="btn alt" data-go="vsbtn">Voice studio</button><button type="button" class="btn alt" data-go="iebtn">Image editor</button><button type="button" class="btn alt" data-go="htbtn">Hashtag and words studio</button><button type="button" class="btn alt" data-go="imp">Edit a video from my device</button>';
+$('camalt').innerHTML=ALT;$('camalt2').innerHTML=ALT;
+const camOff=on=>{$('camoff').style.display=on?'flex':'none'};
+const camAlt=e=>{const g=e.target.dataset.go;if(!g)return;if($('camdlg').open)$('camdlg').close();camOff(!stream||!stream.active);$(g).click()};
+$('camalt').onclick=camAlt;$('camalt2').onclick=camAlt;
+function camIntro(){camOff(false);if(localStorage.camTips==='off'){openCam();return}camHelp=false;$('cdl').value=$('rdelay').value;$('cst').value=$('rstop').value;$('camdlg').showModal()}
+$('camstart').onclick=()=>camIntro();
+$('camgo').onclick=()=>{$('rdelay').value=Math.min(60,Math.max(0,+$('cdl').value||0));$('rstop').value=Math.max(0,+$('cst').value||0);if($('cnomore').checked)localStorage.camTips='off';$('camdlg').close();camOff(false);if(!stream||!stream.active)openCam()};
+$('camno').onclick=()=>{$('camdlg').close();if(!camHelp)camOff(true);camHelp=false};
+$('camdlg').addEventListener('cancel',()=>{if(!camHelp)camOff(true);camHelp=false});
+$('camhelp').onclick=()=>{camHelp=true;$('cdl').value=$('rdelay').value;$('cst').value=$('rstop').value;$('camdlg').showModal()};
+/* ---- full screen + install ---- */
+function isDesk(){return matchMedia('(hover:hover) and (pointer:fine) and (min-width:1024px)').matches}
+const toggleFs=()=>{const w=$('watch');if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document);else(w.requestFullscreen||w.webkitRequestFullscreen).call(w)};
+$('fs').onclick=toggleFs;if(!document.fullscreenEnabled&&!document.webkitFullscreenEnabled)$('fs').hidden=true;
+let dip=null;const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;if(!standalone)$('install').hidden=false});
+addEventListener('appinstalled',()=>{$('install').hidden=true;dip=null});
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('install').hidden=false;
+$('install').onclick=async()=>{if(dip){dip.prompt();await dip.userChoice;dip=null;$('install').hidden=true}else say('On iPhone or iPad: tap the Share button, then "Add to Home Screen".')};
+/* ---- daily notifications ---- */
+const b64=k=>{const r=atob((k+'='.repeat((4-k.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from([...r].map(c=>c.charCodeAt(0)))};
+$('notify').onclick=async()=>{if(!('PushManager' in window)||!CONFIG.vapidKey)return say('Notifications are not set up yet.');if(!user)return askSignIn();
+ if(await Notification.requestPermission()!=='granted')return say('Notifications are blocked in your browser settings.');
+ const sub=await (await navigator.serviceWorker.ready).pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(CONFIG.vapidKey)});
+ await db.collection('pushSubs').doc(user.uid).set({sub:JSON.parse(JSON.stringify(sub)),at:Date.now()});say('Daily notifications are on.')};
+/* ---- auth, subscription ---- */
+var initErr='',adsReady=Promise.resolve();try{if(CONFIG.firebase.projectId){firebase.initializeApp(CONFIG.firebase);db=firebase.firestore();adsReady=Promise.all([loadAds(),loadPricing(),loadSponsors(),loadAdInfo()]);
+ firebase.auth().onAuthStateChanged(async u=>{user=u;if(u&&!(await checkDevice(u)))return;$('acct').textContent=u?'Signed in as '+u.email:'Not signed in.';$('signin').hidden=!!u;$('signout').hidden=!u;setTier(false,0,0);
+  if(u){try{const s=await db.collection('subscribers').doc(u.email.toLowerCase()).get();setTier(!!(s.exists&&s.data().paid&&(s.data().paidUntil||0)>Date.now()),s.exists?(s.data().proUntil||0):0,s.exists?(s.data().aiUntil||0):0)}catch(e){}}
+  watchTier(u);if(realPrem){$('banner').innerHTML='';$('wbanner').innerHTML=''}await loadHist();afterTier();renderFeed()})}else renderFeed()}catch(e){console.error('Firebase init failed',e);initErr=e.message||String(e);renderFeed()}
+const authMsg=e=>({'auth/operation-not-allowed':'Email and password sign-in is switched off. In Firebase: Authentication, Sign-in method, turn on Email/Password.','auth/unauthorized-continue-uri':'This website address is not allowed. In Firebase: Authentication, Settings, Authorized domains, then add '+location.hostname+'.','auth/invalid-continue-uri':'This website address is not valid for sign-in. Open the app from its https address.','auth/invalid-email':'That email address looks wrong.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/network-request-failed':'No internet connection.'}[e.code]||('Sign-in failed: '+(e.code||e.message)));
+const askSignIn=()=>{if(!db)return say('Firebase did not start'+(initErr?' ('+initErr+')':'')+'. Check the Firebase config and that the Firebase scripts can load.');$('sstat').textContent='';$('semail').value=localStorage.em||'';$('spass').type='password';$('spass').autocomplete='current-password';$('signdlg').showModal()};
+$('signin').onclick=askSignIn;$('signdlg').onclose=()=>{$('spass').type='text';$('spass').autocomplete='off';$('spass').value=''};
+const credMsg=e=>({'auth/email-already-in-use':'That email already has an account. Tap Sign in.','auth/weak-password':'The password must be at least 6 characters.','auth/wrong-password':'Wrong password.','auth/invalid-credential':'Wrong email or password. If you have no account yet, tap Create account.','auth/user-not-found':'No account for that email. Tap Create account.','auth/operation-not-allowed':'Email/Password sign-in is switched off. In Firebase: Authentication, Sign-in method, turn on Email/Password.'}[e.code]||authMsg(e));
+async function cred(mode){const e=$('semail').value.trim(),pw=$('spass').value;if(!e||!pw){$('sstat').textContent='Enter your email and password.';return}
+ $('sstat').textContent='Please wait...';
+ window.justIn=true;try{const a=firebase.auth();mode==='reg'?await a.createUserWithEmailAndPassword(e,pw):await a.signInWithEmailAndPassword(e,pw);localStorage.em=e;$('signdlg').close();say(mode==='reg'?'Account created. You are signed in.':'You are signed in.')}
+ catch(x){window.justIn=false;console.error('auth',x);$('sstat').textContent=credMsg(x)}}
+$('slogin').onclick=()=>cred('in');$('sreg').onclick=()=>cred('reg');
+$('sreset').onclick=async()=>{const e=$('semail').value.trim();if(!e){$('sstat').textContent='Enter your email first.';return}
+ try{await firebase.auth().sendPasswordResetEmail(e);$('sstat').textContent='Reset email sent. Check spam too.'}catch(x){$('sstat').textContent=credMsg(x)}};
+/* ---- upload from the home screen ---- */
+function openSave(b,o={}){lastBlob=b;$('cap').value=o.cap||'';$('tags').value=(o.tags||[]).join(', ');if(o.cat)$('cat').value=o.cat;$('vis').value=o.vis||'private';$('save').showModal()}
+$('fab').onclick=()=>document.querySelector('#nav [data-t=link]').click();
+$('upf').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)openSave(f,{vis:'public'})};
+const COINS={usdt:'USDT (Tron network, TRC20)',usdce:'USDC (Ethereum network, ERC-20)',usdcb:'USDC (BNB Smart Chain, BEP-20)',btc:'Bitcoin (BTC)',eth:'Ethereum (ETH)',bnb:'BNB Smart Chain (BNB)'};
+let payTimer=null;var priceTimer=null;
+async function payApi(action,coin,txid){const tok=await firebase.auth().currentUser.getIdToken();
+ const r=await fetch('/api/pay',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+tok},body:JSON.stringify({action,coin,txid,plan:$('pplan').value})});return r.json()}
+async function showCoin(){clearInterval(payTimer);clearTimeout(priceTimer);const k=$('coin').value;wal.textContent='...';amt.textContent='Preparing your payment...';$('qr').innerHTML='';$('txrow').hidden=true;
+ try{const o=await payApi('order',k);if(o.error)throw new Error(o.error);wal.textContent=o.address;
+  if(window.QRCode)new QRCode($('qr'),{text:(k==='btc'?'bitcoin:':'')+o.address,width:176,height:176});
+  const live=(k==='usdt'||k.startsWith('usdc'))?'':' Live rate: 1 '+k.toUpperCase()+' = $'+Number(o.rate).toLocaleString()+'.';
+  amt.textContent='Send exactly '+o.text+' (about $'+o.usd+') to this address on the '+COINS[k]+' network.'+live+' This amount is locked until '+new Date(o.expires).toLocaleTimeString()+(live?', then it updates to the live price. ':'. ')+(o.needTx?'After sending, paste the transaction ID below and tap Verify payment.':'Your plan switches on automatically within a few minutes of confirmation.');
+  $('txrow').hidden=!o.needTx;if(!o.needTx)payTimer=setInterval(()=>verifyPay(true),15000);
+  priceTimer=setTimeout(showCoin,Math.max(5000,o.expires-Date.now()))}
+ catch(e){amt.textContent='Could not prepare the payment. Try again.'}}
+async function verifyPay(quiet){const k=$('coin').value;
+ try{const r=await payApi('verify',k,$('txid').value.trim());
+  if(r.status==='paid'){clearInterval(payTimer);await loadTier();afterTier();$('paywall').close();say('Payment confirmed. Your plan is active.')}
+  else if(!quiet)say(r.error||'Payment not found yet. Crypto needs a few confirmations. Try again shortly.')}
+ catch(e){if(!quiet)say('Could not check the payment. Try again.')}}
+$('sub').onclick=async()=>{if(!user)return askSignIn();buildPlans();plan.textContent='Choose a plan';$('coin').innerHTML=Object.entries(COINS).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');$('paywall').showModal();await showCoin()};
+$('coin').onchange=showCoin;$('pplan').onchange=showCoin;
+$('bmc').onclick=()=>{const W=420,H=Math.min(760,screen.availHeight-80),w=window.open(CONFIG.bmcUrl,'bmcpay','popup=yes,width='+W+',height='+H+',left='+Math.max(0,(screen.width-W)/2)+',top=40,resizable=yes,scrollbars=yes');
+ if(!w){window.open(CONFIG.bmcUrl,'_blank');return}
+ const t=setInterval(()=>{if(w.closed){clearInterval(t);setTimeout(()=>$('chk').click(),4000)}},1000)};
+const copy=t=>navigator.clipboard.writeText(t).then(()=>say('Copied.'));$('copyw').onclick=()=>copy(wal.textContent);
+$('claim').onclick=()=>verifyPay(false);$('paywall').onclose=()=>{clearInterval(payTimer);clearTimeout(priceTimer)};
+$('chk').onclick=async()=>{if(!user)return askSignIn();await loadTier();afterTier();say('Your plan: '+(pro?'Pro':premium?'Plus':'Free')+(ai?' plus Go AI':'')+'.')};
+/* ---- voice change ---- */
+let vt=null;$('mine').onclick=async e=>{const d=e.target.dataset;
+ if(d.d){const v=(await tx('readonly',s=>s.getAll())).find(x=>x.id==d.d);if(!(await useDownload()))return noDl();saveFile(v.blob,(v.caption||'video')+'.webm');return}
+ if(d.t){await db.collection('videos').doc(d.t).update({public:d.p!=='true'}).catch(()=>say('Could not change visibility.'));return renderMine()}
+ if(d.x){if(confirm('Delete this video from your browser?')){await tx('readwrite',s=>s.delete(+d.x));renderMine()}return}
+ const id=d.v||d.e||d.r||d.u||d.f||d.b;if(!id)return;vt=(await tx('readonly',s=>s.getAll())).find(x=>x.id==id);
+ if(d.u)return openSave(vt.blob,{cap:vt.caption,tags:vt.hashtags,cat:vt.category,vis:'public'});
+ if(d.v){$('vstat').textContent='';$('voice').showModal()}else if(d.e){openEditor(vt)}else if(d.f||d.b){aiKind=d.b?'background':'face';$('ftitle').textContent=d.b?'Change background':'Change face';$('fstat').textContent='';$('facedlg').showModal()}
+ else{say('Making a reel from the first 30 seconds. Keep this tab open.');try{await saveEdited(await renderEdit(vt.blob,{start:0,end:30,text:'',logo:null,pos:'tr',fit:'cover'},{}),' (reel)');say('Reel saved in My videos.')}catch(x){say('Could not make the reel.')}}};
+const saveNew=async(b,k='voice')=>{await tx('readwrite',s=>s.put({...vt,id:Date.now(),free:!premium,blob:b,caption:(vt.caption||'Untitled')+' (new '+k+')'}));if(!premium)await markFree(k);renderMine();$('vstat').textContent='Done. The new version is in My videos.'};
+$('vgo').onclick=async()=>{if(needSub('Saving the new version'))return;const f=$('vfile').files[0];if(!f)return say('Choose a voice file first.');
+ $('vgo').disabled=true;try{
+  if($('vmode').value==='ai'){if(!CONFIG.aiApi)return say('Set CONFIG.aiApi to your voice server first.');$('vstat').textContent='Processing on the server...';
+   const fd=new FormData();fd.append('video',vt.blob);fd.append('voice',f);const j=await (await fetch(CONFIG.aiApi+'/voice',{method:'POST',body:fd})).json();await saveNew(await (await fetch(j.url)).blob())}
+  else await mixVoice(f)}catch(e){$('vstat').textContent='';say('Could not change the voice. Try a different file or browser.')}finally{$('vgo').disabled=false}};
+async function mixVoice(f){const v=document.createElement('video');v.src=URL.createObjectURL(vt.blob);v.playsInline=true;await new Promise(r=>v.onloadedmetadata=r);
+ const a=new Audio(URL.createObjectURL(f)),ctx=new AudioContext(),dest=ctx.createMediaStreamDestination(),gv=ctx.createGain(),ga=ctx.createGain();
+ gv.gain.value=$('vorig').value/100;ga.gain.value=$('vnew').value/100;
+ ctx.createMediaElementSource(v).connect(gv).connect(dest);ctx.createMediaElementSource(a).connect(ga).connect(dest);
+ await ctx.resume();await Promise.all([v.play(),a.play()]);
+ const vs=(v.captureStream||v.mozCaptureStream).call(v),out=new MediaStream([...vs.getVideoTracks(),...dest.stream.getAudioTracks()]);
+ const rec=new MediaRecorder(out),ch=[];rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ const done=new Promise(r=>rec.onstop=r);rec.start(1000);$('vstat').textContent='Rendering in real time. Keep this tab open...';
+ v.onended=()=>{a.pause();rec.stop()};await done;ctx.close();await saveNew(new Blob(ch,{type:rec.mimeType||'video/webm'}))}
+if(consent)refreshBanner();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');
+const L={en:['Trending','AI Record','Link','More'],fr:['Tendances','Enregistrement IA','Lien','Plus d\'options'],es:['Tendencias','Grabación IA','Enlace','Más'],pt:['Em alta','Gravação IA','Link','Mais'],sw:['Maarufu','Rekodi ya AI','Kiungo','Zaidi'],ar:['الرائج','تسجيل بالذكاء الاصطناعي','رابط','المزيد']};
+function setLang(l){l=L[l]?l:'en';localStorage.lang=l;document.documentElement.lang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';document.querySelectorAll('#nav button').forEach((b,i)=>b.textContent=L[l][i]);$('lang').value=l}
+setLang(localStorage.lang||navigator.language.slice(0,2));
+</script></body></html>

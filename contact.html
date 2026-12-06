@@ -1,0 +1,50 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Contact - AI AppAdvice</title>
+<style>
+:root{--bg:#0e2230;--panel:#16344a;--ink:#e8f1f2;--mute:#8fb0bd;--rec:#ffb020}
+*{box-sizing:border-box}html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif;display:flex;justify-content:center}
+.chat{display:flex;flex-direction:column;width:100%;max-width:860px;height:100vh;height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{padding:14px 16px;background:var(--panel);display:flex;align-items:center;gap:12px}
+header a{color:var(--rec);text-decoration:none;font-weight:600}
+header h1{font-size:18px;margin:0;flex:1}
+header small{color:var(--mute)}
+#log{flex:1;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px;-webkit-overflow-scrolling:touch}
+.m{max-width:82%;padding:10px 14px;border-radius:18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me{align-self:flex-end;background:var(--rec);color:#201400;border-bottom-right-radius:4px}
+.them{align-self:flex-start;background:var(--panel);border-bottom-left-radius:4px}
+.sys{align-self:center;max-width:92%;color:var(--mute);text-align:center;font-size:15px}
+.sys a{color:var(--rec)}
+form{display:flex;gap:8px;padding:10px 12px;background:var(--panel);align-items:flex-end}
+textarea{flex:1;resize:none;max-height:160px;min-height:48px;padding:12px;border-radius:14px;border:1px solid var(--mute);background:var(--bg);color:var(--ink);font:inherit}
+button{border:0;border-radius:14px;padding:0 22px;background:var(--rec);color:#201400;font:inherit;font-weight:700;min-height:48px;cursor:pointer}
+@media(min-width:900px){body{align-items:center;background:#0a1a26}.chat{height:min(92vh,920px);border-radius:18px;overflow:hidden;box-shadow:0 12px 48px #000a}}
+@media(max-width:420px){.m{max-width:90%}button{padding:0 16px}}
+</style></head><body>
+<div class="chat"><header><a href="index.html">&larr; App</a><h1>Contact us</h1><small>We reply here</small></header>
+<div id="log"></div>
+<form id="f"><textarea id="t" placeholder="Type your message..." rows="1" maxlength="1000" autocomplete="off"></textarea><button type="submit">Send</button></form></div>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyBRrN69R2FMBCuWRqZUtoNLNQMAy7r8QNw",authDomain:"ai-appadvice-321b6.firebaseapp.com",projectId:"ai-appadvice-321b6",appId:"1:44475881949:web:9da04e507e398dc5993e34"});
+const $=id=>document.getElementById(id),log=$('log'),db=firebase.firestore();
+const sys=h=>{log.innerHTML='<div class="m sys">'+h+'</div>'};
+let un=null,user=null;
+firebase.auth().onAuthStateChanged(u=>{user=u;if(un){un();un=null}
+ if(!u){$('f').style.display='none';sys('Please sign in to the app first, then come back here to chat with us.<br><br><a href="index.html">Open the app</a>');return}
+ $('f').style.display='flex';
+ un=db.collection('support').doc(u.uid).collection('msgs').orderBy('at').onSnapshot(s=>{log.innerHTML='';
+  if(s.empty)sys('Hello! Tell us about your account, a payment, a problem or an idea. We answer right here.<br>You can also email us at <b>YOUR-EMAIL@example.com</b>.');
+  s.docs.forEach(d=>{const m=d.data(),e=document.createElement('div');e.className='m '+(m.from==='admin'?'them':'me');e.textContent=m.text;log.appendChild(e)});log.scrollTop=log.scrollHeight},
+  ()=>sys('Could not load your messages. Please try again later.'));
+ db.collection('support').doc(u.uid).set({unreadUser:false},{merge:true}).catch(()=>{})});
+$('f').onsubmit=async e=>{e.preventDefault();const t=$('t').value.trim();if(!t||!user)return;
+ const ref=db.collection('support').doc(user.uid),b=db.batch();
+ b.set(ref.collection('msgs').doc(),{from:'user',text:t.slice(0,1000),at:Date.now()});
+ b.set(ref,{email:user.email,last:t.slice(0,70),lastAt:Date.now(),unreadAdmin:true},{merge:true});
+ try{await b.commit();$('t').value='';$('t').style.height='auto'}catch(x){alert('Could not send your message. Please try again.')}};
+$('t').addEventListener('input',()=>{const t=$('t');t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160)+'px'});
+$('t').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&matchMedia('(hover:hover)').matches){e.preventDefault();$('f').requestSubmit()}});
+</script></body></html>

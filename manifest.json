@@ -1,0 +1,2 @@
+{"id":"./","name":"AI AppAdvice","short_name":"AppAdvice","description":"Record, edit and watch short videos.","start_url":"./","scope":"./","display":"standalone","background_color":"#0a2165","theme_color":"#0e2230","categories":["entertainment","video"],
+"icons":[{"src":"icons/icon-192.png","sizes":"192x192","type":"image/png","purpose":"any"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"},{"src":"icons/icon-512.png","sizes":"512x512","type":"image/png","purpose":"maskable"}]}

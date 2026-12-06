@@ -1,0 +1,110 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>AI AppAdvice Admin</title>
+<style>body{font:16px/1.45 system-ui,sans-serif;background:#0e2230;color:#e8f1f2;margin:0;padding:16px}main{max-width:560px;margin:auto}
+input,textarea{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;border-radius:6px;border:1px solid #8fb0bd;background:#0e2230;color:#e8f1f2;font:inherit}
+button{background:#ffb020;color:#201400;border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:600;margin:0 8px 8px 0}p.s{color:#5fd0a5}code{word-break:break-all}h3{margin-top:28px;border-top:1px solid #16344a;padding-top:14px}</style></head><body><main>
+<h2>Admin</h2>
+<div id="login"><input id="em" type="email" placeholder="Admin email"><input id="pw" type="password" placeholder="Password"><button id="in">Sign in</button><p class="s" id="ls"></p></div>
+<div id="panel" hidden>
+<h3>Tutorial link (Watch page)</h3><input id="tu" placeholder="https://www.youtube.com/watch?v=..."><button id="stu">Save tutorial link</button><p class="s" id="s1"></p>
+<h3>Prices</h3>
+<p>Only the prices are set here. The system fixes the rest: Plus is monthly, Pro is charged every 3 months, and Go AI is charged once a year. Crypto amounts follow the live price automatically. You can also switch a plan on yourself in Activate a plan.</p>
+<label>Plus price per month (USD)</label><input id="ppl" type="number" step="0.01" min="0">
+<label>Pro price per 3 months (USD)</label><input id="ppr" type="number" step="0.01" min="0">
+<label>Go AI price per year (USD)</label><input id="pai" type="number" step="0.01" min="0">
+<label>Free hashtags shown per suggestion</label><input id="pf" type="number" min="0">
+<label><input id="tm" type="checkbox" style="width:auto"> FREE ACCESS: every service is open to everyone (untick this when you start charging)</label>
+<button id="spr">Save prices</button><p class="s" id="s5"></p>
+<h3>Wallet addresses (where crypto payments go)</h3>
+<p>Only enter addresses you own. The app builds the QR code and the exact amount from these. A wrong address sends money to the wrong place, so check every character. USDC on Ethereum uses your Ethereum address. USDC on BNB Smart Chain uses your BNB address, or your Ethereum address if the BNB box is empty.</p>
+<label>Bitcoin (BTC)</label><input id="wb"><label>Ethereum (ETH and USDC)</label><input id="we"><label>BNB Smart Chain (leave empty to use the Ethereum address)</label><input id="wn"><label>USDT on Tron (TRC20)</label><input id="wu">
+<button id="swl">Save wallets</button><p class="s" id="s6"></p>
+<h3>Advert instructions (six boxes users read before advertising)</h3>
+<p>Write one instruction per box. Empty boxes are hidden.</p>
+<textarea id="ib1" rows="3" placeholder="Box 1"></textarea><textarea id="ib2" rows="3" placeholder="Box 2"></textarea><textarea id="ib3" rows="3" placeholder="Box 3"></textarea><textarea id="ib4" rows="3" placeholder="Box 4"></textarea><textarea id="ib5" rows="3" placeholder="Box 5"></textarea><textarea id="ib6" rows="3" placeholder="Box 6"></textarea>
+<button id="sib">Save instructions</button><p class="s" id="s7"></p>
+<h3>Sponsored ads (Pro members)</h3><div id="adl"></div><button id="rad">Refresh ads</button>
+<h3>Ads</h3>
+<input id="ac" placeholder="AdSense publisher ID: ca-pub-0000000000000000"><input id="as" placeholder="AdSense ad slot ID (numbers)">
+<input id="ez" placeholder="Ezoic placeholder IDs, comma separated: 101,102,103"><input id="ae" type="number" min="2" placeholder="Show an ad after every N videos (default 5)">
+<textarea id="at" rows="4" placeholder="ads.txt lines, one per line (copy them from AdSense and Ezoic). Served at /ads.txt"></textarea>
+<textarea id="n1" rows="2" placeholder="Media.net ad code (optional)"></textarea><textarea id="n2" rows="2" placeholder="HilltopAds ad code (optional)"></textarea><textarea id="n3" rows="2" placeholder="Trip.com ad code (optional)"></textarea>
+<button id="sa">Save ads</button><p class="s" id="s3"></p>
+<h3>Daily notification</h3><input id="nt" placeholder="Title"><textarea id="nb" rows="2" placeholder="Message"></textarea><label><input id="non" type="checkbox" checked style="width:auto"> Send every 24 hours</label><p><button id="sn">Save notification</button></p><p class="s" id="s2"></p>
+<h3>Activate a plan</h3>
+<p>Type the email the person uses in the app, choose the plan and for how long, then activate. It takes effect straight away and extends any time they already have.</p>
+<input id="ve" type="email" placeholder="Email the person uses in the app">
+<label>Plan</label><select id="vp"><option value="plus">Plus</option><option value="pro">Pro (includes Plus)</option><option value="ai">Go AI</option></select>
+<label>For how long</label><select id="vd"><option value="1">1 month</option><option value="3" selected>3 months</option><option value="6">6 months</option><option value="12">1 year</option><option value="24">2 years</option><option value="36">3 years</option></select>
+<button id="vg">Activate</button><button id="vc">Check status</button><button id="vr">Remove this plan</button><p class="s" id="s4"></p>
+<h3>Customer messages</h3><div id="th"></div>
+<div id="tv" hidden><p><b id="tvt"></b></p><div id="tvm"></div><textarea id="tvr" rows="2" placeholder="Reply"></textarea><button id="tvs">Send reply</button><button id="tvu">Use this email in Activate a plan</button><button id="tvx">Back</button></div><button id="rt">Refresh messages</button>
+<h3>Reported videos</h3><div id="rp"></div><button id="rr">Refresh reports</button>
+<p><button id="out">Sign out</button></p></div></main>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script>
+firebase.initializeApp({apiKey:"AIzaSyBRrN69R2FMBCuWRqZUtoNLNQMAy7r8QNw",authDomain:"ai-appadvice-321b6.firebaseapp.com",projectId:"ai-appadvice-321b6",appId:"1:44475881949:web:9da04e507e398dc5993e34"});
+const $=id=>document.getElementById(id),db=firebase.firestore(),au=firebase.auth(),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('in').onclick=()=>au.signInWithEmailAndPassword($('em').value.trim(),$('pw').value).catch(e=>$('ls').textContent='Sign-in failed: '+(e.code||e.message));
+$('out').onclick=()=>au.signOut();
+const done=(id)=>()=>$(id).textContent='Saved.',fail=id=>e=>$(id).textContent='Failed: '+(e.code||e.message);
+au.onAuthStateChanged(async u=>{$('panel').hidden=true;$('login').hidden=!!u;if(!u)return;
+ try{await db.collection('config').doc('daily').get()}catch(e){$('login').hidden=false;$('ls').innerHTML='This account is not an admin. Signed in UID: <code>'+u.uid+'</code>';return}
+ $('panel').hidden=false;
+ const t=await db.collection('config').doc('tutorial').get();if(t.exists)$('tu').value=t.data().url||'';
+ const n=await db.collection('config').doc('daily').get();if(n.exists){$('nt').value=n.data().title||'';$('nb').value=n.data().body||'';$('non').checked=n.data().on!==false}
+ const a=await db.collection('config').doc('ads').get();if(a.exists){const c=a.data();$('ac').value=c.adsenseClient||'';$('as').value=c.adsenseSlot||'';$('ez').value=c.ezoicIds||'';$('ae').value=c.adEvery||'';$('at').value=c.adsTxt||'';
+  const nw=c.networks||[];['n1','n2','n3'].forEach((id,i)=>$(id).value=(nw.find(x=>x.name===['media.net','hilltopads','trip.com'][i])||{}).html||'')}
+ const pr=await db.collection('config').doc('pricing').get(),pc=pr.exists?pr.data():{};$('ppl').value=pc.plus??4.99;$('ppr').value=pc.pro??500;$('pai').value=pc.ai??49.99;$('pf').value=pc.freeTags??3;$('tm').checked=pc.testMode===undefined?true:!!pc.testMode;
+ const wl=await db.collection('config').doc('wallets').get(),wd=wl.exists?wl.data():{};$('wb').value=wd.btc||'';$('we').value=wd.eth||'';$('wn').value=wd.bnb||'';$('wu').value=wd.usdt||'';
+ const ib=await db.collection('config').doc('adinfo').get(),ic=ib.exists?ib.data():{};[1,2,3,4,5,6].forEach(i=>$('ib'+i).value=ic['b'+i]||'');
+  loadAdsAdmin();
+ loadReports();loadThreads()});
+$('stu').onclick=()=>db.collection('config').doc('tutorial').set({url:$('tu').value.trim(),at:Date.now()}).then(done('s1')).catch(fail('s1'));
+$('sn').onclick=()=>db.collection('config').doc('daily').set({title:$('nt').value,body:$('nb').value,on:$('non').checked}).then(done('s2')).catch(fail('s2'));
+$('sa').onclick=()=>{const nw=[['media.net','n1'],['hilltopads','n2'],['trip.com','n3']].filter(x=>$(x[1]).value.trim()).map(x=>({name:x[0],html:$(x[1]).value.trim()}));
+ db.collection('config').doc('ads').set({adsenseClient:$('ac').value.trim(),adsenseSlot:$('as').value.trim(),ezoicIds:$('ez').value.trim(),adEvery:+$('ae').value||5,adsTxt:$('at').value.trim(),networks:nw,at:Date.now()}).then(done('s3')).catch(fail('s3'))};
+async function loadReports(){const s=await db.collection('reports').orderBy('at','desc').limit(20).get();$('rp').innerHTML=s.empty?'<p>No reports.</p>':'';
+ for(const d of s.docs){const r=d.data(),v=await db.collection('videos').doc(r.vid).get(),t=v.exists?(v.data().caption||v.data().embed||v.data().url||''):'(deleted)';
+  const p=document.createElement('p');p.innerHTML='<b>'+esc(r.reason)+'</b> on '+esc(t)+'<br>';
+  const h=document.createElement('button');h.textContent='Hide video';h.onclick=async()=>{await db.collection('videos').doc(r.vid).update({public:false});await d.ref.delete();loadReports()};
+  const x=document.createElement('button');x.textContent='Dismiss';x.onclick=async()=>{await d.ref.delete();loadReports()};p.append(h,x);$('rp').appendChild(p)}}
+const MS=864e5*30.4375,PN={plus:'Plus',pro:'Pro',ai:'Go AI'};
+$('vg').onclick=async()=>{const e=$('ve').value.trim().toLowerCase(),t=$('vp').value,m=+$('vd').value;if(!e)return;
+ try{const ref=db.collection('subscribers').doc(e),cur=(await ref.get()).data()||{},now=Date.now(),ms=Math.round(m*MS),data={via:'admin',at:now};
+  if(t==='ai')data.aiUntil=Math.max(now,cur.aiUntil||0)+ms;else{data.paid=true;data.paidUntil=Math.max(now,cur.paidUntil||0)+ms;if(t==='pro')data.proUntil=Math.max(now,cur.proUntil||0)+ms}
+  await ref.set(data,{merge:true});$('s4').textContent='Activated '+PN[t]+' for '+m+' month'+(m>1?'s':'')+' for '+e+'.'}
+ catch(x){$('s4').textContent='Failed: '+(x.code||x.message)}};
+$('vr').onclick=async()=>{const e=$('ve').value.trim().toLowerCase(),t=$('vp').value;if(!e)return;
+ try{await db.collection('subscribers').doc(e).set(t==='ai'?{aiUntil:0}:t==='pro'?{paid:false,paidUntil:0,proUntil:0}:{paid:false,paidUntil:0},{merge:true});$('s4').textContent=PN[t]+' removed for '+e+'.'}catch(x){$('s4').textContent='Failed: '+(x.code||x.message)}};
+$('vc').onclick=async()=>{const e=$('ve').value.trim().toLowerCase();if(!e)return;
+ try{const d=await db.collection('subscribers').doc(e).get(),v=d.data()||{},f=(n,u)=>n+': '+(u>Date.now()?'until '+new Date(u).toLocaleDateString():'not active');
+  $('s4').textContent=e+' | '+f('Plus',v.paid?v.paidUntil||0:0)+' | '+f('Pro',v.proUntil||0)+' | '+f('Go AI',v.aiUntil||0)}catch(x){$('s4').textContent='Failed: '+(x.code||x.message)}};
+$('tvu').onclick=()=>{$('ve').value=$('tvt').textContent;$('ve').scrollIntoView({behavior:'smooth'})};
+let curT=null,unsubT=null;
+async function loadThreads(){const s=await db.collection('support').orderBy('lastAt','desc').limit(30).get();$('th').innerHTML=s.empty?'<p>No messages.</p>':'';
+ s.docs.forEach(d=>{const t=d.data(),b=document.createElement('button');b.textContent=(t.unreadAdmin?'\u25CF ':'')+(t.email||d.id)+': '+(t.last||'');b.style.cssText='display:block;text-align:left;width:100%';b.onclick=()=>openThread(d.id,t.email);$('th').appendChild(b)})}
+function openThread(uid,email){curT=uid;$('tv').hidden=false;$('th').hidden=true;$('tvt').textContent=email||uid;if(unsubT)unsubT();
+ unsubT=db.collection('support').doc(uid).collection('msgs').orderBy('at').onSnapshot(s=>{$('tvm').innerHTML=s.docs.map(d=>{const m=d.data();return '<p><b>'+(m.from==='admin'?'You':'Customer')+':</b> '+esc(m.text)+'</p>'}).join('')});
+ db.collection('support').doc(uid).set({unreadAdmin:false},{merge:true})}
+$('tvs').onclick=async()=>{const t=$('tvr').value.trim();if(!t||!curT)return;const b=db.batch();
+ b.set(db.collection('support').doc(curT).collection('msgs').doc(),{from:'admin',text:t,at:Date.now()});b.set(db.collection('support').doc(curT),{last:'You: '+t.slice(0,70),lastAt:Date.now(),unreadUser:true},{merge:true});await b.commit();$('tvr').value=''};
+$('tvx').onclick=()=>{if(unsubT)unsubT();$('tv').hidden=true;$('th').hidden=false;loadThreads()};$('rt').onclick=loadThreads;
+const DEFPLANS='sub,1,4.99\nsub,3,14.97\nsub,6,29.94\nsub,12,39.99\nsub,24,79.98\npro,3,500\npro,6,1000\npro,12,2000';
+$('spr').onclick=()=>{const v={plus:+$('ppl').value,pro:+$('ppr').value,ai:+$('pai').value};
+ if(!(v.plus>0&&v.pro>0&&v.ai>0)){$('s5').textContent='Enter a price above 0 for all three plans.';return}
+ db.collection('config').doc('pricing').set({...v,freeTags:$('pf').value===''?3:+$('pf').value,testMode:$('tm').checked,at:Date.now()}).then(done('s5')).catch(fail('s5'))};
+async function loadAdsAdmin(){const q=await db.collection('ads').orderBy('at','desc').limit(30).get();$('adl').innerHTML=q.empty?'<p>No ads.</p>':'';
+ q.docs.forEach(d=>{const a=d.data(),p=document.createElement('p');p.innerHTML='<b>'+esc(a.headline)+'</b> ('+esc(a.category||'Any')+') '+esc(a.url)+'<br>';
+  const x=document.createElement('button');x.textContent='Remove ad';x.onclick=async()=>{await d.ref.delete();loadAdsAdmin()};p.appendChild(x);$('adl').appendChild(p)})}
+$('rad').onclick=loadAdsAdmin;
+const RE={btc:/^(bc1[a-z0-9]{20,80}|[13][a-km-zA-HJ-NP-Z1-9]{25,34})$/,eth:/^0x[0-9a-fA-F]{40}$/,usdt:/^T[1-9A-HJ-NP-Za-km-z]{33}$/};
+$('swl').onclick=()=>{const w={btc:$('wb').value.trim(),eth:$('we').value.trim(),bnb:$('wn').value.trim(),usdt:$('wu').value.trim()};
+ const err=[w.btc&&!RE.btc.test(w.btc)&&'Bitcoin',w.eth&&!RE.eth.test(w.eth)&&'Ethereum',w.bnb&&!RE.eth.test(w.bnb)&&'BNB',w.usdt&&!RE.usdt.test(w.usdt)&&'USDT (Tron)'].filter(Boolean);
+ if(err.length){$('s6').textContent='These addresses do not look valid: '+err.join(', ');return}
+ db.collection('config').doc('wallets').set({...w,at:Date.now()}).then(()=>$('s6').textContent='Saved. Changes reach customers within a minute.').catch(fail('s6'))};
+$('sib').onclick=()=>{const d={at:Date.now()};[1,2,3,4,5,6].forEach(i=>d['b'+i]=$('ib'+i).value.trim());db.collection('config').doc('adinfo').set(d).then(done('s7')).catch(fail('s7'))};
+$('rr').onclick=loadReports;
+</script></body></html>
